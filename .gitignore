@@ -3,3 +3,17 @@
 
 # 농사로 CSV 원본: 재배포 조건을 확인하지 못해서 저장소에 올리지 않아요 (README의 '데이터 출처' 참고)
 data/plants_nongsaro.csv
+
+# ===== 프로젝트 2 =====
+# API 키가 들어 있는 파일: 절대 저장소에 올리지 않아요 (예시 파일 .env.example만 올려요)
+.env
+.env.*
+!.env.example
+
+# 파이썬 가상환경, 노드 패키지, 파이썬 임시 파일
+.venv/
+node_modules/
+__pycache__/
+
+# 사용자가 올린 식물 사진 (개인 사진이라 올리지 않아요)
+user-photos/
