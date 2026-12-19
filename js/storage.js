@@ -123,7 +123,8 @@ function getCheckups() {
   );
 }
 
-// 내 식물 등록. 결과: { plant, saved }
+// 내 식물 등록. 결과: { plant, saved, collect }
+// 등록한 식물은 도감에도 들어가요 (이미 있으면 중복 없이, 배지 기준은 도감과 같아요)
 function addMyPlant(plantId, nickname, adoptedDate) {
   const plant = {
     id: newId("mp"),
@@ -132,10 +133,17 @@ function addMyPlant(plantId, nickname, adoptedDate) {
     adoptedDate: DATE_RE.test(adoptedDate) ? adoptedDate : todayString(),
   };
   const saved = writeList(STORAGE_KEYS.myPlants, [...getMyPlants(), plant]);
-  return { plant, saved };
+  const collect = addToCollection(plantId);
+  return { plant, saved: saved && collect.saved, collect };
+}
+
+// 도감 규칙이 생기기 전에 등록한 내 식물도 도감에 넣어요 (앱을 열 때 한 번)
+function syncCollectionWithMyPlants() {
+  getMyPlants().forEach((m) => addToCollection(m.plantId));
 }
 
 // 내 식물 지우기: 그 식물의 기록과 확인 일정도 같이 지워요
+// 도감에서는 지우지 않아요 (한 번 키워 본 기록으로 남김)
 function removeMyPlant(myPlantId) {
   writeList(STORAGE_KEYS.myPlants, getMyPlants().filter((m) => m.id !== myPlantId));
   writeList(STORAGE_KEYS.careLogs, getCareLogs().filter((l) => l.myPlantId !== myPlantId));

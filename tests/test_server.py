@@ -53,7 +53,7 @@ class ServerTest(unittest.TestCase):
 
     def test_static_files(self):
         for path in ["/index.html", "/css/style.css", "/js/app.js", "/js/home.js",
-                     "/js/data/plants.js", "/assets/myp-logo.svg", "/js/app.js?v=20261220-2"]:
+                     "/js/data/plants.js", "/assets/myp-logo.svg", "/js/app.js?v=20261220-3"]:
             status, _, _ = self.get(path)
             self.assertEqual(status, 200, path)
 

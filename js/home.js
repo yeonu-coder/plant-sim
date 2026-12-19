@@ -192,6 +192,14 @@ document.getElementById("ics-btn").addEventListener("click", async () => {
 });
 
 // ===== 내 식물 등록 화면 =====
+// 등록하면서 도감에 새로 들어갔거나 배지를 받았으면 알려 줘요
+function collectMessage(collect) {
+  if (!collect || !collect.added) return "";
+  let text = ` 📖 도감에도 등록됐어요 (${collect.count} / ${PLANTS.length})`;
+  collect.newBadges.forEach((b) => (text += ` ${b.icon} '${b.name}' 배지를 받았어요!`));
+  return text;
+}
+
 function openAddPlant(plantId) {
   const select = document.getElementById("add-plant-type");
   if (!select.options.length) {
@@ -212,7 +220,7 @@ function openAddPlant(plantId) {
 
 document.getElementById("add-plant-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  const { plant, saved } = addMyPlant(
+  const { plant, saved, collect } = addMyPlant(
     document.getElementById("add-plant-type").value,
     document.getElementById("add-nickname").value,
     document.getElementById("add-date").value
@@ -221,7 +229,7 @@ document.getElementById("add-plant-form").addEventListener("submit", (e) => {
   const lastWater = document.getElementById("add-last-water").value;
   const hasWater = DATE_RE.test(lastWater) && lastWater <= todayString();
   if (hasWater) addCareLog(plant.id, "water", lastWater, "");
-  let message = hasWater ? "등록했어요! 물 준 날도 기록했어요." : "등록했어요! 물을 주면 아래에 기록해 주세요.";
+  let message = (hasWater ? "등록했어요! 물 준 날도 기록했어요." : "등록했어요! 물을 주면 아래에 기록해 주세요.") + collectMessage(collect);
   if (!saved) message = "이 브라우저에서는 저장이 안 돼서, 새로고침하면 사라질 수 있어요.";
   openMyPlant(plant.id, message);
 });
@@ -229,9 +237,9 @@ document.getElementById("add-plant-form").addEventListener("submit", (e) => {
 // R7: 도감(구매한 식물)에서 버튼 하나로 등록
 function registerPlant(plant) {
   if (!plant) return;
-  const { plant: mp, saved } = addMyPlant(plant.id, "", todayString());
+  const { plant: mp, saved, collect } = addMyPlant(plant.id, "", todayString());
   document.getElementById("detail-dialog").close();
-  openMyPlant(mp.id, saved ? "내 식물로 등록했어요! 별명 없이 등록돼요. 물을 주면 아래에 기록해 주세요." : "저장이 안 돼서, 새로고침하면 사라질 수 있어요.");
+  openMyPlant(mp.id, saved ? "내 식물로 등록했어요! 별명 없이 등록돼요. 물을 주면 아래에 기록해 주세요." + collectMessage(collect) : "저장이 안 돼서, 새로고침하면 사라질 수 있어요.");
 }
 
 document.getElementById("register-btn").addEventListener("click", () => registerPlant(state.selectedPlant));
@@ -383,4 +391,5 @@ function onScreenShown(id) {
   if (id === "screen-my-plant") renderMyPlant();
 }
 
+syncCollectionWithMyPlants(); // 예전에 등록한 내 식물도 도감에
 renderHome(); // 처음 열었을 때 홈 화면 그리기
