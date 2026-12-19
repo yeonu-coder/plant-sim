@@ -118,10 +118,33 @@ class ScheduleTest(unittest.TestCase):
             ("check", "mp4", "2026-12-18", 2),
             ("water", "mp4", "2026-12-20", 0),
             ("check", "mp2", "2026-12-20", 0),
+            ("record", "mp3", "2026-12-20", 0),  # 물 준 기록이 없는 알로에
         ])
         check = [t for t in tasks if t["kind"] == "check"][0]
         self.assertEqual(check["checkupId"], "c4")
         self.assertIn("줄기 확인", check["title"])
+
+    def test_no_water_record_asks_to_record(self):
+        # 물 준 기록이 없으면 "모두 끝냈어요" 대신 기록을 부탁하는 할 일
+        data = {"today": TODAY, "myPlants": [
+            {"id": "a", "plantId": "monstera", "nickname": ""},
+            {"id": "b", "plantId": "spider-plant", "nickname": "접순이"}], "careLogs": [], "checkups": []}
+        tasks = care.today_tasks(data, PLANTS)
+        self.assertEqual([(t["kind"], t["myPlantId"]) for t in tasks], [("record", "a"), ("record", "b")])
+        self.assertEqual(tasks[0]["title"], "몬스테라: 마지막으로 물 준 날을 기록해 주세요")
+        self.assertEqual(tasks[1]["title"], "접순이(접란): 마지막으로 물 준 날을 기록해 주세요")
+        self.assertIsNone(care.plant_schedule(data, PLANTS)[0]["nextWaterDate"])  # 날짜는 지어내지 않음
+
+    def test_record_task_disappears_after_watering_log(self):
+        data = {"today": TODAY, "myPlants": [{"id": "a", "plantId": "monstera"}],
+                "careLogs": [{"id": "l", "myPlantId": "a", "type": "water", "date": "2026-12-19"}]}
+        self.assertEqual(care.today_tasks(data, PLANTS), [])  # 다음 물은 12-22라서 오늘 할 일 없음
+        self.assertEqual(care.plant_schedule(data, PLANTS)[0]["nextWaterDate"], "2026-12-22")
+
+    def test_memo_or_repot_is_not_watering(self):
+        data = {"today": TODAY, "myPlants": [{"id": "a", "plantId": "monstera"}],
+                "careLogs": [{"id": "l", "myPlantId": "a", "type": "memo", "date": "2026-12-10"}]}
+        self.assertEqual([t["kind"] for t in care.today_tasks(data, PLANTS)], ["record"])
 
     def test_completing_water_removes_task(self):
         # R13: 완료 → 물 기록이 추가되면 목록에서 빠진다

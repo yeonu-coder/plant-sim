@@ -135,7 +135,8 @@ def _open_checkups(data, known_ids):
 
 
 def today_tasks(data, plants):
-    """오늘이거나 이미 지난 물 주기 + 다시 확인 일정. 날짜 → 물 먼저 → 이름 순."""
+    """오늘이거나 이미 지난 물 주기 + 다시 확인 일정 + 물 준 기록이 없는 식물의 "기록해 주세요".
+    날짜 → 물 → 확인 → 기록 부탁 → 이름 순."""
     today = _today(data)
     labels = {mp["id"]: _label(mp, info) for mp, info in _my_plants(data, plants)}
     tasks = []
@@ -144,13 +145,17 @@ def today_tasks(data, plants):
         if nxt and nxt <= today:
             tasks.append({"kind": "water", "myPlantId": row["myPlantId"], "dueDate": nxt.isoformat(),
                           "overdueDays": (today - nxt).days, "title": "%s 물 주기" % row["label"]})
+        elif row["waterDays"] and not row["lastWaterDate"]:
+            # 물 준 기록이 없으면 날짜를 지어내지 않고, 기록을 부탁해요
+            tasks.append({"kind": "record", "myPlantId": row["myPlantId"], "dueDate": today.isoformat(),
+                          "overdueDays": 0, "title": "%s: 마지막으로 물 준 날을 기록해 주세요" % row["label"]})
     for c, d in _open_checkups(data, labels):
         if d <= today:
             reason = c.get("reason") if isinstance(c.get("reason"), str) else ""
             title = "%s 다시 확인" % labels[c["myPlantId"]] + (": %s" % reason if reason else "")
             tasks.append({"kind": "check", "myPlantId": c["myPlantId"], "checkupId": c["id"], "reason": reason,
                           "dueDate": d.isoformat(), "overdueDays": (today - d).days, "title": title})
-    order = {"water": 0, "check": 1}
+    order = {"water": 0, "check": 1, "record": 2}
     tasks.sort(key=lambda t: (t["dueDate"], order[t["kind"]], labels[t["myPlantId"]]))
     return tasks
 

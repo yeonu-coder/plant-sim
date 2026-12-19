@@ -49,10 +49,11 @@ class ServerTest(unittest.TestCase):
         text = body.decode("utf-8")
         self.assertIn('id="screen-home"', text)
         self.assertIn('id="screen-start"', text)  # 프로젝트 1 화면도 그대로
+        self.assertIn('id="add-last-water"', text)  # 등록할 때 마지막으로 물 준 날(선택)
 
     def test_static_files(self):
         for path in ["/index.html", "/css/style.css", "/js/app.js", "/js/home.js",
-                     "/js/data/plants.js", "/assets/myp-logo.svg", "/js/app.js?v=20261220-1"]:
+                     "/js/data/plants.js", "/assets/myp-logo.svg", "/js/app.js?v=20261220-2"]:
             status, _, _ = self.get(path)
             self.assertEqual(status, 200, path)
 
@@ -68,9 +69,25 @@ class ServerTest(unittest.TestCase):
         status, headers, body = self.post("/api/schedule", example())
         self.assertEqual(status, 200)
         data = json.loads(body)
-        self.assertEqual([t["myPlantId"] for t in data["tasks"]], ["mp1", "mp4", "mp4", "mp2"])
+        self.assertEqual([t["myPlantId"] for t in data["tasks"]], ["mp1", "mp4", "mp4", "mp2", "mp3"])
         plants = {p["myPlantId"]: p for p in data["plants"]}
         self.assertEqual(plants["mp1"]["nextWaterDate"], "2026-12-18")
+
+    def test_schedule_with_browser_shaped_data(self):
+        # 브라우저(storage.js)가 실제로 만드는 모양: "mp-…" id, 빈 메모, 등록할 때 넣은 지난 물 준 날
+        body = {"today": "2026-12-20",
+                "myPlants": [{"id": "mp-m4x1ab3k", "plantId": "monstera", "nickname": "", "adoptedDate": "2026-12-20"},
+                             {"id": "mp-m4x1cd9z", "plantId": "spider-plant", "nickname": "", "adoptedDate": "2026-12-20"}],
+                "careLogs": [{"id": "log-m4x1ef2q", "myPlantId": "mp-m4x1ab3k", "type": "water",
+                              "date": "2026-12-15", "note": ""}],
+                "checkups": []}
+        data = json.loads(self.post("/api/schedule", body)[2])
+        plants = {p["myPlantId"]: p for p in data["plants"]}
+        self.assertEqual(plants["mp-m4x1ab3k"]["lastWaterDate"], "2026-12-15")
+        self.assertEqual(plants["mp-m4x1ab3k"]["nextWaterDate"], "2026-12-18")
+        self.assertIsNone(plants["mp-m4x1cd9z"]["nextWaterDate"])
+        self.assertEqual([(t["kind"], t["myPlantId"], t["overdueDays"]) for t in data["tasks"]],
+                         [("water", "mp-m4x1ab3k", 2), ("record", "mp-m4x1cd9z", 0)])
 
     def test_calendar_api(self):
         status, headers, body = self.post("/api/calendar", example())

@@ -102,12 +102,16 @@ function renderTasks(schedule) {
   tasks.forEach((task) => {
     const li = document.createElement("li");
     li.className = "task" + (task.overdueDays > 0 ? " is-late" : "");
-    const when = task.overdueDays > 0 ? `${task.overdueDays}일 지났어요` : "오늘";
+    const isRecord = task.kind === "record"; // 물 준 기록이 없는 식물: 기록 화면으로 안내
+    const when = isRecord ? "기록이 있어야 다음 물 줄 날을 알려 드려요"
+      : task.overdueDays > 0 ? `${task.overdueDays}일 지났어요` : "오늘";
+    const icon = { water: "💧", check: "🔍", record: "📝" }[task.kind];
     li.innerHTML = `
-      <span class="task-icon" aria-hidden="true">${task.kind === "water" ? "💧" : "🔍"}</span>
+      <span class="task-icon" aria-hidden="true">${icon}</span>
       <span class="task-text"><strong>${esc(task.title)}</strong><small>${when}</small></span>
-      <button class="btn btn-main btn-small task-done">완료</button>`;
-    li.querySelector(".task-done").addEventListener("click", () => completeTask(task));
+      <button class="btn ${isRecord ? "btn-sub" : "btn-main"} btn-small task-done">${isRecord ? "기록하기" : "완료"}</button>`;
+    li.querySelector(".task-done").addEventListener("click", () =>
+      isRecord ? openWaterRecord(task.myPlantId) : completeTask(task));
     list.appendChild(li);
   });
 }
@@ -121,6 +125,12 @@ function completeTask(task) {
     addCareLog(task.myPlantId, "memo", todayString(), "다시 확인 완료" + (task.reason ? ": " + task.reason : ""));
   }
   renderHome();
+}
+
+// 기록 화면을 열고 "돌봄 기록 남기기"(물 주기)로 바로 내려가요
+function openWaterRecord(myPlantId) {
+  openMyPlant(myPlantId, "마지막으로 물 준 날을 고르고 '기록하기'를 눌러 주세요.");
+  document.getElementById("log-form").scrollIntoView({ block: "start" });
 }
 
 function waterLine(row) {
@@ -194,6 +204,9 @@ function openAddPlant(plantId) {
   const date = document.getElementById("add-date");
   date.value = todayString();
   date.max = todayString();
+  const lastWater = document.getElementById("add-last-water");
+  lastWater.value = ""; // 모르면 비워 둬요 (날짜를 지어내지 않음)
+  lastWater.max = todayString();
   showScreen("screen-add-plant");
 }
 
@@ -204,7 +217,13 @@ document.getElementById("add-plant-form").addEventListener("submit", (e) => {
     document.getElementById("add-nickname").value,
     document.getElementById("add-date").value
   );
-  openMyPlant(plant.id, saved ? "등록했어요! 물을 주면 아래에 기록해 주세요." : "이 브라우저에서는 저장이 안 돼서, 새로고침하면 사라질 수 있어요.");
+  // 마지막으로 물 준 날을 적었으면 물 주기 기록으로 남겨요 (오늘 이후 날짜는 무시)
+  const lastWater = document.getElementById("add-last-water").value;
+  const hasWater = DATE_RE.test(lastWater) && lastWater <= todayString();
+  if (hasWater) addCareLog(plant.id, "water", lastWater, "");
+  let message = hasWater ? "등록했어요! 물 준 날도 기록했어요." : "등록했어요! 물을 주면 아래에 기록해 주세요.";
+  if (!saved) message = "이 브라우저에서는 저장이 안 돼서, 새로고침하면 사라질 수 있어요.";
+  openMyPlant(plant.id, message);
 });
 
 // R7: 도감(구매한 식물)에서 버튼 하나로 등록
@@ -318,7 +337,7 @@ async function renderMyPlant() {
   if (!row) {
     html += `<p class="notice is-error">${SERVER_ERROR}</p>`;
   } else if (!row.nextWaterDate) {
-    html += `<p class="water-main">물 준 기록 없음</p><p class="water-how">물을 주면 기록해 주세요. 그러면 다음 물 줄 날을 알려 드려요.</p>`;
+    html += `<p class="water-main">물 준 기록 없음</p><p class="water-how">아래 "돌봄 기록 남기기"에서 💧 물 주기와 마지막으로 물 준 날을 골라 기록해 주세요. 그러면 다음 물 줄 날을 알려 드려요.</p>`;
   } else {
     const late = daysFromToday(row.nextWaterDate) < 0;
     html += `
