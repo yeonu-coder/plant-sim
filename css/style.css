@@ -919,3 +919,310 @@ button {
   min-height: 44px;
   padding: 0 12px;
 }
+
+/* ===================================================== */
+/* ===== 프로젝트 2: 홈(내 식물), 등록, 돌봄 기록 ===== */
+/* ===================================================== */
+
+/* ----- 홈 머리 ----- */
+.home-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.home-logo {
+  height: 48px;
+  width: auto;
+}
+
+.home-title {
+  font-size: 1.3rem;
+  color: var(--green-dark);
+  line-height: 1.3;
+}
+
+.home-sub {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.home-card,
+#screen-my-plant .card,
+#screen-add-plant .card {
+  margin-bottom: 16px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.card-head .card-title {
+  margin-bottom: 0;
+}
+
+/* 세로로 쌓는 버튼 묶음 */
+.stack {
+  display: grid;
+  gap: 10px;
+}
+
+.empty-emoji {
+  font-size: 3rem;
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+/* 짧은 안내 문구 (초록: 잘 됨 / 빨강 테두리: 문제) */
+.notice {
+  font-size: 0.85rem;
+  background: var(--green-light);
+  color: var(--green-dark);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.notice.is-error {
+  background: #fff4ef;
+  color: #a4532f;
+}
+
+.stack .notice {
+  margin-bottom: 0;
+}
+
+/* ----- 오늘 할 일 ----- */
+.task-list,
+.my-plant-list,
+.log-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+.task.is-late {
+  background: #fff4ef;
+}
+
+.task-icon {
+  font-size: 1.4rem;
+}
+
+.task-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.task-text strong,
+.task-text small {
+  display: block;
+}
+
+.task-text small {
+  color: var(--muted);
+}
+
+.task.is-late .task-text small,
+.late {
+  color: #c0623a;
+  font-weight: 700;
+}
+
+.task-empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ----- 내 식물 목록 ----- */
+.my-plant-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  min-height: 64px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  text-align: left;
+}
+
+.my-plant-item:active {
+  background: var(--green-light);
+}
+
+.thumb-small {
+  width: 48px;
+  height: 48px;
+}
+
+.thumb-small.is-emoji {
+  font-size: 1.6rem;
+}
+
+.my-plant-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.my-plant-text strong,
+.my-plant-text small {
+  display: block;
+}
+
+.my-plant-text small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.chevron {
+  color: var(--muted);
+  font-size: 1.4rem;
+}
+
+/* ----- 입력 칸 ----- */
+.form .field {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.field-label {
+  display: block;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+
+.field-label small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.form select,
+.form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 1rem; /* 16px 미만이면 아이폰이 화면을 확대해요 */
+  color: var(--text);
+}
+
+.form select:focus,
+.form input:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+/* 기록 종류 고르기 (2칸씩) */
+.log-types {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.type-btn {
+  min-height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  font-weight: 700;
+}
+
+.type-btn[aria-checked="true"] {
+  border-color: var(--green);
+  background: var(--green-light);
+  color: var(--green-dark);
+}
+
+/* ----- 내 식물 한 개 보기 ----- */
+#screen-my-plant .back-btn,
+#screen-add-plant .back-btn,
+#screen-start .back-btn {
+  margin-bottom: 12px;
+}
+
+.my-plant-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.water-title small {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+#my-plant-water .btn {
+  margin-top: 12px;
+}
+
+.log-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.4;
+}
+
+.log-item:last-child {
+  border-bottom: none;
+}
+
+.log-icon {
+  font-size: 1.2rem;
+}
+
+.log-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.log-text small {
+  color: var(--muted);
+}
+
+.log-delete {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  min-height: 44px;
+  padding: 0 6px;
+}
+
+.log-empty {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* 상세보기 팝업: "내 식물로 등록" 버튼과 "데려오기" 버튼 사이 */
+#register-btn {
+  margin-bottom: 8px;
+}

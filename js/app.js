@@ -36,6 +36,7 @@ function showScreen(id) {
   if (id === "screen-result") renderResult();
   if (id === "screen-collection") renderCollection();
   if (id === "screen-done") document.getElementById("done-result-btn").hidden = !state.level;
+  if (typeof onScreenShown === "function") onScreenShown(id); // 프로젝트 2 화면(home.js)
 }
 
 // ===== 시작 화면 =====
@@ -345,6 +346,8 @@ function openDetail(p) {
   content.querySelector(".detail-image").appendChild(createPlantImage(p, "plant-thumb"));
 
   state.selectedPlant = p; // 6단계 구매 화면에서 사용
+  // 도감에 있는(구매한) 식물은 버튼 하나로 내 식물에 등록할 수 있어요
+  document.getElementById("register-btn").hidden = !getCollection().includes(p.id);
   const dialog = document.getElementById("detail-dialog");
   dialog.showModal();
   dialog.querySelector(".detail-inner").scrollTop = 0;
@@ -496,7 +499,7 @@ function renderCollection() {
 }
 
 document.getElementById("collection-back").addEventListener("click", () => {
-  showScreen(state.returnTo["screen-collection"] || "screen-start");
+  showScreen(state.returnTo["screen-collection"] || "screen-home");
 });
 
 document.getElementById("reset-btn").addEventListener("click", () => {

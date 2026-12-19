@@ -3,18 +3,134 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>마이플랜테리어 - 나에게 맞는 식물 찾기</title>
+  <title>마이플랜테리어 - 내 식물 돌봄</title>
   <!-- 시작 화면 제목 "마이플랜테리어"에만 쓰는 글꼴 (이 7글자만 받아요) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeon+Sung&text=%EB%A7%88%EC%9D%B4%ED%94%8C%EB%9E%9C%ED%85%8C%EB%A6%AC%EC%96%B4&display=swap">
-  <link rel="stylesheet" href="./css/style.css?v=20261101-3">
+  <link rel="stylesheet" href="./css/style.css?v=20261220-1">
 </head>
 <body>
   <main class="app">
 
+    <!-- 0. 홈(내 식물) 화면: 앱을 열면 가장 먼저 보여요 -->
+    <section id="screen-home" class="screen is-active">
+      <header class="home-head">
+        <img class="home-logo" src="./assets/myp-logo.svg" alt="" aria-hidden="true">
+        <div>
+          <h1 class="home-title">마이플랜테리어</h1>
+          <p class="home-sub" id="home-date"></p>
+        </div>
+      </header>
+
+      <p class="notice is-error" id="home-error" hidden></p>
+
+      <!-- 식물이 하나도 없을 때 -->
+      <div class="card center" id="home-empty" hidden>
+        <p class="empty-emoji" aria-hidden="true">🪴</p>
+        <h2 class="card-title">아직 등록한 식물이 없어요</h2>
+        <p class="muted">어떤 식물이 맞을지 모르겠다면 추천부터 받아 보세요.</p>
+        <div class="stack">
+          <button class="btn btn-main" data-go="screen-start">🌱 식물 추천받기</button>
+          <button class="btn btn-sub" id="home-add-empty">✏️ 직접 등록하기</button>
+        </div>
+      </div>
+
+      <div id="home-main">
+        <!-- 오늘 할 일 -->
+        <div class="card home-card">
+          <h2 class="card-title">✅ 오늘 할 일</h2>
+          <ul class="task-list" id="task-list"></ul>
+          <p class="task-empty" id="task-empty" hidden>오늘 할 일을 모두 끝냈어요 🌿</p>
+        </div>
+
+        <!-- 내 식물 목록 -->
+        <div class="card home-card">
+          <div class="card-head">
+            <h2 class="card-title">🪴 내 식물</h2>
+            <button class="btn btn-sub btn-small" id="home-add">+ 등록</button>
+          </div>
+          <ul class="my-plant-list" id="my-plant-list"></ul>
+        </div>
+
+        <div class="stack">
+          <button class="btn btn-main" id="consult-btn">💬 돌봄 상담하기</button>
+          <p class="notice" id="consult-note" hidden>돌봄 상담은 준비 중이에요. 곧 열려요!</p>
+          <button class="btn btn-sub" id="ics-btn">📅 캘린더로 내보내기 (30일)</button>
+          <p class="notice" id="ics-note" hidden></p>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button class="btn btn-sub btn-small" data-go="screen-start">🌱 식물 추천받기</button>
+        <button class="btn btn-sub btn-small" data-go="screen-collection">📖 도감</button>
+      </div>
+    </section>
+
+    <!-- 0-1. 내 식물 등록 화면 -->
+    <section id="screen-add-plant" class="screen">
+      <button class="back-btn" data-go="screen-home" aria-label="돌아가기">←</button>
+      <h2 class="screen-title">내 식물 등록하기</h2>
+
+      <form class="card form" id="add-plant-form">
+        <label class="field">
+          <span class="field-label">식물 종류</span>
+          <select id="add-plant-type" required></select>
+        </label>
+        <label class="field">
+          <span class="field-label">별명 <small>(선택)</small></span>
+          <input type="text" id="add-nickname" maxlength="20" placeholder="예: 몬몬이" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">데려온 날</span>
+          <input type="date" id="add-date" required>
+        </label>
+        <button class="btn btn-main btn-block" type="submit">등록하기</button>
+      </form>
+      <p class="small-note">같은 종류를 여러 개 등록해도 돼요.</p>
+    </section>
+
+    <!-- 0-2. 내 식물 한 개 보기 (돌봄 기록) -->
+    <section id="screen-my-plant" class="screen">
+      <button class="back-btn" data-go="screen-home" aria-label="돌아가기">←</button>
+      <p class="notice is-ok" id="my-plant-notice" hidden></p>
+
+      <div class="card my-plant-head" id="my-plant-head"></div>
+
+      <div class="card water-box" id="my-plant-water"></div>
+
+      <form class="card form" id="log-form">
+        <h3 class="card-title">📝 돌봄 기록 남기기</h3>
+        <div class="log-types" role="radiogroup" aria-label="기록 종류" id="log-types"></div>
+        <label class="field">
+          <span class="field-label">날짜</span>
+          <input type="date" id="log-date" required>
+        </label>
+        <label class="field">
+          <span class="field-label">메모 <small>(선택)</small></span>
+          <input type="text" id="log-note" maxlength="100" placeholder="예: 새 잎이 나왔어요" autocomplete="off">
+        </label>
+        <button class="btn btn-main btn-block" type="submit">기록하기</button>
+      </form>
+
+      <div class="card" id="checkup-card" hidden>
+        <h3 class="card-title">🔍 다시 확인할 날</h3>
+        <ul class="log-list" id="checkup-list"></ul>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📒 지난 기록</h3>
+        <ul class="log-list" id="log-list"></ul>
+      </div>
+
+      <div class="center">
+        <button class="reset-btn" id="delete-plant-btn">이 식물 지우기</button>
+      </div>
+    </section>
+
     <!-- 1. 시작 화면 -->
-    <section id="screen-start" class="screen is-active">
+    <section id="screen-start" class="screen">
+      <button class="back-btn" data-go="screen-home" aria-label="홈으로">←</button>
       <div class="hero">
         <img class="hero-logo" src="./assets/myp-logo.svg" alt="" aria-hidden="true">
         <h1 class="title">마이플랜테리어</h1>
@@ -130,7 +246,8 @@
       </div>
 
       <div class="button-row">
-        <button class="btn btn-main" data-go="screen-collection">📖 도감에서 보기</button>
+        <button class="btn btn-main" id="done-register-btn">🪴 내 식물로 등록하기</button>
+        <button class="btn btn-sub" data-go="screen-collection">📖 도감에서 보기</button>
         <button class="btn btn-sub" id="done-result-btn" data-go="screen-result">추천 결과로</button>
       </div>
       <p class="small-note demo-note">실제 결제가 아닌 시연용 화면이에요.</p>
@@ -161,16 +278,18 @@
     <div class="detail-inner">
       <button class="detail-close" id="detail-close" aria-label="닫기">✕</button>
       <div id="detail-content"></div>
+      <button class="btn btn-main btn-block" id="register-btn" hidden>🪴 내 식물로 등록하기</button>
       <button class="btn btn-main btn-block" id="adopt-btn">이 식물 데려오기</button>
     </div>
   </dialog>
 
-  <script src="./js/data/plants.js?v=20261101-3"></script>
-  <script src="./js/data/questions.js?v=20261101-3"></script>
-  <script src="./js/data/shops.js?v=20261101-3"></script>
-  <script src="./js/storage.js?v=20261101-3"></script>
-  <script src="./js/recommend.js?v=20261101-3"></script>
-  <script src="./js/plant-image.js?v=20261101-3"></script>
-  <script src="./js/app.js?v=20261101-3"></script>
+  <script src="./js/data/plants.js?v=20261220-1"></script>
+  <script src="./js/data/questions.js?v=20261220-1"></script>
+  <script src="./js/data/shops.js?v=20261220-1"></script>
+  <script src="./js/storage.js?v=20261220-1"></script>
+  <script src="./js/recommend.js?v=20261220-1"></script>
+  <script src="./js/plant-image.js?v=20261220-1"></script>
+  <script src="./js/app.js?v=20261220-1"></script>
+  <script src="./js/home.js?v=20261220-1"></script>
 </body>
 </html>

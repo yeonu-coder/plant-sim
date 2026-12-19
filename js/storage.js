@@ -6,6 +6,9 @@
 const STORAGE_KEYS = {
   collection: "plantSim.collection", // 도감에 등록된 식물 id 배열
   badges: "plantSim.badges",         // 받은 배지(모은 개수 목표) 배열
+  myPlants: "plantSim.myPlants",     // 내 식물 [{ id, plantId, nickname, adoptedDate }]
+  careLogs: "plantSim.careLogs",     // 돌봄 기록 [{ id, myPlantId, type, date, note }]
+  checkups: "plantSim.checkups",     // 다시 확인할 날 [{ id, myPlantId, date, reason, done }]
 };
 
 // 모은 개수 목표별 배지
@@ -71,4 +74,100 @@ function resetCollection() {
   } catch (error) {
     // 저장소를 쓸 수 없으면 지울 것도 없어요
   }
+}
+
+// ===== 프로젝트 2: 내 식물, 돌봄 기록, 다시 확인할 날 =====
+
+const CARE_TYPES = {
+  water: { icon: "💧", name: "물 주기" },
+  repot: { icon: "🪴", name: "분갈이" },
+  feed: { icon: "💊", name: "영양제" },
+  memo: { icon: "📝", name: "메모" },
+};
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// 브라우저 기준 오늘 날짜 "2026-12-20"
+function todayString() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function newId(prefix) {
+  return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function isObj(x) {
+  return x && typeof x === "object";
+}
+
+// 읽을 때 모양이 맞는 항목만 남겨요 (깨진 항목은 조용히 건너뜀)
+function getMyPlants() {
+  const validIds = new Set(PLANTS.map((p) => p.id));
+  return readList(STORAGE_KEYS.myPlants).filter(
+    (m) => isObj(m) && typeof m.id === "string" && validIds.has(m.plantId)
+  );
+}
+
+function getCareLogs() {
+  return readList(STORAGE_KEYS.careLogs).filter(
+    (l) => isObj(l) && typeof l.id === "string" && typeof l.myPlantId === "string" &&
+      CARE_TYPES[l.type] && DATE_RE.test(l.date)
+  );
+}
+
+function getCheckups() {
+  return readList(STORAGE_KEYS.checkups).filter(
+    (c) => isObj(c) && typeof c.id === "string" && typeof c.myPlantId === "string" && DATE_RE.test(c.date)
+  );
+}
+
+// 내 식물 등록. 결과: { plant, saved }
+function addMyPlant(plantId, nickname, adoptedDate) {
+  const plant = {
+    id: newId("mp"),
+    plantId,
+    nickname: (nickname || "").trim().slice(0, 20),
+    adoptedDate: DATE_RE.test(adoptedDate) ? adoptedDate : todayString(),
+  };
+  const saved = writeList(STORAGE_KEYS.myPlants, [...getMyPlants(), plant]);
+  return { plant, saved };
+}
+
+// 내 식물 지우기: 그 식물의 기록과 확인 일정도 같이 지워요
+function removeMyPlant(myPlantId) {
+  writeList(STORAGE_KEYS.myPlants, getMyPlants().filter((m) => m.id !== myPlantId));
+  writeList(STORAGE_KEYS.careLogs, getCareLogs().filter((l) => l.myPlantId !== myPlantId));
+  writeList(STORAGE_KEYS.checkups, getCheckups().filter((c) => c.myPlantId !== myPlantId));
+}
+
+function addCareLog(myPlantId, type, date, note) {
+  const log = {
+    id: newId("log"),
+    myPlantId,
+    type: CARE_TYPES[type] ? type : "memo",
+    date: DATE_RE.test(date) ? date : todayString(),
+    note: (note || "").trim().slice(0, 100),
+  };
+  return writeList(STORAGE_KEYS.careLogs, [...getCareLogs(), log]);
+}
+
+function removeCareLog(logId) {
+  writeList(STORAGE_KEYS.careLogs, getCareLogs().filter((l) => l.id !== logId));
+}
+
+// 다시 확인할 날 추가 (3단계 돌봄 에이전트가 사용)
+function addCheckup(myPlantId, date, reason) {
+  const checkup = { id: newId("chk"), myPlantId, date, reason: (reason || "").slice(0, 100), done: false };
+  return writeList(STORAGE_KEYS.checkups, [...getCheckups(), checkup]);
+}
+
+function completeCheckup(checkupId) {
+  writeList(STORAGE_KEYS.checkups, getCheckups().map((c) => (c.id === checkupId ? { ...c, done: true } : c)));
+}
+
+// 서버 계산 API에 보낼 내용 (localStorage 값 그대로 + 오늘 날짜)
+function careSnapshot() {
+  return { today: todayString(), myPlants: getMyPlants(), careLogs: getCareLogs(), checkups: getCheckups() };
 }
