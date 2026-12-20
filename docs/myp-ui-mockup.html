@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이플랜테리어 UI 시안</title>
+<style>
+:root{
+  --bg:#fbf7ef; --card:#ffffff; --ink:#2b2f2a; --sub:#7c7f78; --line:#efe8db;
+  --green:#3f9e62; --green-d:#2f7d4f; --green-l:#e6f3ea;
+  --water:#3d8fd6; --water-l:#e5f1fb; --amber:#d9902b; --amber-l:#fcf0dc; --red:#d0614a; --red-l:#fbe7e2;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",sans-serif;background:#ece6da;color:var(--ink);padding:28px 16px 40px}
+.page-title{text-align:center;margin-bottom:22px}
+.page-title h1{font-size:20px;color:var(--green-d)}
+.page-title p{font-size:13px;color:var(--sub);margin-top:4px}
+.screens{display:flex;gap:28px;justify-content:center;flex-wrap:wrap}
+.label{font-size:13px;font-weight:700;color:var(--green-d);text-align:center;margin-bottom:8px}
+.phone{width:375px;height:780px;background:var(--bg);border-radius:34px;box-shadow:0 18px 40px rgba(60,50,30,.18);border:8px solid #2b2f2a;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;padding:18px 16px 90px}
+.scroll::-webkit-scrollbar{display:none}
+
+/* 홈 */
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.logo{display:flex;align-items:center;gap:6px;font-weight:800;font-size:18px;color:var(--green-d)}
+.logo .sprout{width:28px;height:28px;border-radius:9px;background:var(--green-l);display:grid;place-items:center;font-size:16px}
+.date{font-size:12px;color:var(--sub)}
+.hero{background:linear-gradient(135deg,#4caf6e,#2f7d4f);color:#fff;border-radius:22px;padding:18px;position:relative;overflow:hidden}
+.hero small{font-size:12px;opacity:.85}
+.hero h2{font-size:19px;line-height:1.4;margin-top:4px}
+.hero .bubble{position:absolute;right:-6px;bottom:-14px;font-size:76px;opacity:.9}
+.hero .stats{display:flex;gap:8px;margin-top:14px}
+.hero .stat{background:rgba(255,255,255,.18);border-radius:12px;padding:6px 10px;font-size:12px}
+.hero .stat b{font-size:15px;margin-right:2px}
+
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:20px 2px 10px}
+.sec h3{font-size:16px}
+.sec a{font-size:12px;color:var(--green);text-decoration:none;font-weight:600}
+
+.todo{background:var(--card);border-radius:18px;padding:6px 14px;border:1px solid var(--line)}
+.todo-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.todo-item:last-child{border-bottom:none}
+.check{width:24px;height:24px;border-radius:50%;border:2px solid #cfd8cc;flex-shrink:0}
+.check.done{background:var(--green);border-color:var(--green);display:grid;place-items:center;color:#fff;font-size:13px}
+.todo-item .t{flex:1;font-size:14px}
+.todo-item .t small{display:block;color:var(--sub);font-size:12px;margin-top:1px}
+.todo-item.isdone .t{color:#b3b6ae;text-decoration:line-through}
+.chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.chip.water{background:var(--water-l);color:var(--water)}
+.chip.late{background:var(--red-l);color:var(--red)}
+.chip.need{background:var(--amber-l);color:var(--amber)}
+.chip.ok{background:var(--green-l);color:var(--green-d)}
+
+.plant{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
+.plant-row{display:flex;align-items:center;gap:12px}
+.pic{width:54px;height:54px;border-radius:16px;background:var(--green-l);display:grid;place-items:center;font-size:28px;flex-shrink:0}
+.pinfo{flex:1}
+.pinfo b{font-size:15px}
+.pinfo span{display:block;font-size:12px;color:var(--sub)}
+.gauge{margin-top:12px}
+.gauge .bar{height:8px;border-radius:99px;background:#eef1ec;overflow:hidden}
+.gauge .fill{height:100%;border-radius:99px}
+.gauge .cap{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);margin-top:5px}
+.btn-water{margin-top:10px;width:100%;border:none;border-radius:12px;padding:9px;font-size:13px;font-weight:700;background:var(--water-l);color:var(--water)}
+
+.consult{margin-top:16px;background:var(--amber-l);border-radius:20px;padding:16px;display:flex;align-items:center;gap:12px;border:1px solid #f3dfbd}
+.consult .ic{font-size:34px}
+.consult b{font-size:15px}
+.consult p{font-size:12px;color:#8a6a3a;margin-top:2px}
+.consult .go{margin-left:auto;background:#fff;border-radius:99px;padding:7px 12px;font-size:12px;font-weight:700;color:var(--amber)}
+
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:70px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding-bottom:6px}
+.tab{display:flex;flex-direction:column;align-items:center;font-size:11px;color:#a5a89f;gap:3px}
+.tab i{font-style:normal;font-size:20px;filter:grayscale(1);opacity:.6}
+.tab.on{color:var(--green-d);font-weight:700}
+.tab.on i{filter:none;opacity:1}
+
+/* 상담 */
+.chat-top{display:flex;align-items:center;gap:10px;padding:16px 16px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.back{width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:16px;border:1px solid var(--line)}
+.chat-top b{font-size:16px}
+.chat-top .who{margin-left:auto;font-size:12px;background:var(--green-l);color:var(--green-d);padding:5px 10px;border-radius:99px;font-weight:700}
+.notice{font-size:11.5px;color:var(--sub);text-align:center;background:#f4efe4;border-radius:10px;padding:7px;margin-bottom:14px}
+.msg{display:flex;margin-bottom:12px}
+.msg.me{justify-content:flex-end}
+.me .b{background:var(--green);color:#fff;border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:14px;max-width:78%}
+.bot-ava{width:32px;height:32px;border-radius:11px;background:var(--green-l);display:grid;place-items:center;font-size:17px;margin-right:8px;flex-shrink:0}
+.bot .b{background:#fff;border:1px solid var(--line);border-radius:18px 18px 18px 4px;padding:12px 14px;font-size:13.5px;line-height:1.55;max-width:84%}
+.steps{background:#f6f9f5;border:1px dashed #cfe2d4;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:12px;color:#4d6b55}
+.steps div{margin:2px 0}
+.steps .h{font-weight:700;color:var(--green-d);margin-bottom:4px}
+.b h4{font-size:13.5px;margin:8px 0 3px;color:var(--green-d)}
+.b ul{padding-left:16px}
+.src{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.src span{font-size:11px;background:#f1efe8;color:#6b675c;border-radius:8px;padding:4px 8px}
+.sched{margin-top:8px;font-size:12px;font-weight:700;color:var(--water);background:var(--water-l);border-radius:10px;padding:7px 10px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0 40px}
+.quick span{font-size:12px;border:1px solid #cfe2d4;color:var(--green-d);background:#fff;border-radius:99px;padding:6px 10px}
+.input{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px 16px;display:flex;gap:8px;align-items:center}
+.input div{flex:1;background:#f4f2ec;border-radius:99px;padding:11px 14px;font-size:13px;color:#a5a89f}
+.input button{width:40px;height:40px;border-radius:50%;border:none;background:var(--green);color:#fff;font-size:16px}
+
+.notes{max-width:780px;margin:26px auto 0;background:#fff;border-radius:16px;padding:16px 20px;font-size:13px;line-height:1.7;color:#4a4d46}
+.notes b{color:var(--green-d)}
+</style></head><body>
+
+<div class="page-title">
+  <h1>마이플랜테리어 UI 시안</h1>
+  <p>왼쪽: 홈(내 식물) · 오른쪽: 돌봄 상담 — 휴대폰 화면 기준</p>
+</div>
+
+<div class="screens">
+<!-- 홈 -->
+<div>
+<div class="label">① 홈</div>
+<div class="phone">
+  <div class="scroll">
+    <div class="top">
+      <div class="logo"><div class="sprout">🌱</div>MyP</div>
+      <div class="date">12월 20일 (일)</div>
+    </div>
+
+    <div class="hero">
+      <small>오늘의 식물 소식</small>
+      <h2>애기똥이 물을<br>기다리고 있어요 💧</h2>
+      <div class="stats">
+        <div class="stat"><b>3</b>식물</div>
+        <div class="stat"><b>2</b>오늘 할 일</div>
+        <div class="stat"><b>3</b>/20 도감</div>
+      </div>
+      <div class="bubble">🪴</div>
+    </div>
+
+    <div class="sec"><h3>오늘 할 일</h3><a>📅 캘린더로 내보내기</a></div>
+    <div class="todo">
+      <div class="todo-item"><div class="check"></div><div class="t">애기똥 물 주기<small>몬스테라 · 권장 3일마다</small></div><span class="chip late">1일 지남</span></div>
+      <div class="todo-item"><div class="check"></div><div class="t">접란 물 준 날 기록하기<small>기록이 있어야 일정을 계산해요</small></div><span class="chip need">기록 필요</span></div>
+      <div class="todo-item isdone"><div class="check done">✓</div><div class="t">스킨답서스 물 주기<small>오늘 완료</small></div><span class="chip ok">완료</span></div>
+    </div>
+
+    <div class="sec"><h3>내 식물</h3><a>+ 등록</a></div>
+    <div class="plant">
+      <div class="plant-row"><div class="pic">🌿</div><div class="pinfo"><b>애기똥</b><span>몬스테라 · 함께한 지 12일</span></div><span class="chip late">물 주기</span></div>
+      <div class="gauge"><div class="bar"><div class="fill" style="width:100%;background:var(--red)"></div></div><div class="cap"><span>마지막 물 4일 전</span><span>오늘 물 주세요</span></div></div>
+      <button class="btn-water">💧 물 줬어요</button>
+    </div>
+    <div class="plant">
+      <div class="plant-row"><div class="pic">🍃</div><div class="pinfo"><b>스킨이</b><span>스킨답서스 · 함께한 지 30일</span></div><span class="chip water">5일 남음</span></div>
+      <div class="gauge"><div class="bar"><div class="fill" style="width:28%;background:var(--water)"></div></div><div class="cap"><span>오늘 물 줌</span><span>다음 물 12월 27일</span></div></div>
+    </div>
+
+    <div class="consult">
+      <div class="ic">🩺</div>
+      <div><b>잎이 이상해요?</b><p>상황을 적으면 원인과 해결법을 찾아 드려요</p></div>
+      <div class="go">상담하기</div>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div class="tab on"><i>🏡</i>홈</div>
+    <div class="tab"><i>💬</i>상담</div>
+    <div class="tab"><i>📖</i>도감</div>
+    <div class="tab"><i>🌱</i>추천</div>
+  </div>
+</div>
+</div>
+
+<!-- 상담 -->
+<div>
+<div class="label">② 돌봄 상담</div>
+<div class="phone">
+  <div class="chat-top"><div class="back">←</div><b>돌봄 상담</b><div class="who">🌿 애기똥 (몬스테라) ▾</div></div>
+  <div class="scroll" style="padding-bottom:110px">
+    <div class="notice">🔒 이름·주소 같은 개인정보는 적지 마세요</div>
+
+    <div class="msg me"><div class="b">잎 끝이 갈색으로 말라요</div></div>
+
+    <div class="msg bot"><div class="bot-ava">🌱</div><div class="b">
+      <div class="steps">
+        <div class="h">🔎 이렇게 확인했어요</div>
+        <div>✓ 물 기록: 마지막 물 4일 전 (권장 3일마다)</div>
+        <div>✓ 안내 문서: '잎 끝이 갈색으로 마를 때'</div>
+      </div>
+      권장 주기보다 하루 넘게 지나서 <b>물이 부족했을 가능성</b>이 있어요.
+      <h4>이렇게 해 보세요</h4>
+      <ul><li>흙 겉면이 말랐는지 손가락으로 확인하고 흠뻑 물 주기</li><li>마른 잎 끝은 갈색 부분만 잘라 내기</li></ul>
+      <div class="src"><span>📄 출처: 농사로 · 몬스테라</span><span>📄 출처: 농사로 · 잎 끝 마름</span></div>
+      <div class="sched">📅 12월 23일에 다시 확인하기 · 일정에 추가했어요</div>
+    </div></div>
+    <div class="quick"><span>잎이 노래져요</span><span>줄기가 물러요</span><span>물 언제 줘요?</span></div>
+  </div>
+  <div class="input"><div>식물 상태를 적어 주세요</div><button>↑</button></div>
+</div>
+</div>
+</div>
+
+<div class="notes">
+<b>바뀌는 점</b><br>
+· <b>홈 위쪽 초록 카드</b>: 오늘 상황을 한 줄로 알려 주고, 식물 수·할 일·도감을 숫자로 보여 줘요.<br>
+· <b>오늘 할 일</b>: 동그라미를 누르면 완료되는 체크리스트. 색깔 배지로 급한 정도를 구분해요(빨강 지남, 주황 기록 필요, 초록 완료).<br>
+· <b>식물 카드</b>: 다음 물 줄 날까지를 막대 게이지로 보여 주고, "물 줬어요" 버튼으로 바로 기록해요.<br>
+· <b>상담 화면</b>: 카톡 같은 말풍선. 에이전트가 무엇을 확인했는지(🔎), 출처(📄), 추가한 일정(📅)을 따로 보여 줘서 "근거로 답한다"가 화면에서 바로 보여요.<br>
+· <b>아래 탭</b>: 홈 / 상담 / 도감 / 추천으로 앱처럼 이동해요.
+</div>
+</body></html>

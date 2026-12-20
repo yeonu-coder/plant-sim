@@ -34,10 +34,30 @@ function chatText(text) {
     .replace(/\[(\d+)\]/g, '<sup class="cite">$1</sup>');
 }
 
+// 상담원의 답: "- "로 시작하는 줄은 목록으로, "이렇게 해 보세요" 줄은 작은 제목으로
+function answerHtml(text) {
+  let html = "";
+  let items = "";
+  const closeList = () => {
+    if (items) html += `<ul>${items}</ul>`;
+    items = "";
+  };
+  text.split("\n").map((line) => line.trim()).filter(Boolean).forEach((line) => {
+    if (/^[-•]\s/.test(line)) {
+      items += `<li>${chatText(line.slice(1).trim())}</li>`;
+      return;
+    }
+    closeList();
+    html += /^이렇게 해 ?보세요[.:]?$/.test(line) ? "<h4>이렇게 해 보세요</h4>" : `<p>${chatText(line)}</p>`;
+  });
+  closeList();
+  return html;
+}
+
 function stepsHtml(steps) {
   if (!steps.length) return "";
   const items = steps.map((s) => `<li class="${s.ok ? "" : "is-fail"}">${esc(s.label)}</li>`).join("");
-  return `<div class="chat-steps"><p>🔎 이렇게 확인했어요</p><ol>${items}</ol></div>`;
+  return `<div class="chat-steps"><p>🔎 이렇게 확인했어요</p><ul>${items}</ul></div>`;
 }
 
 // 출처 태그: 누르면 원문 링크가 펼쳐져요
@@ -50,21 +70,20 @@ function sourcesHtml(sources) {
       .join("");
     return `
       <details class="source-tag">
-        <summary><b>${Number(s.n)}</b> ${esc(s.title)}</summary>
+        <summary>📄 출처 ${Number(s.n)}: ${esc(s.title)}</summary>
         ${s.note ? `<p>${esc(s.note)}</p>` : ""}
         ${links ? `<ul>${links}</ul>` : ""}
       </details>`;
   });
-  return `<div class="chat-sources"><p>📚 출처</p>${tags.join("")}</div>`;
+  return `<div class="chat-sources">${tags.join("")}</div>`;
 }
 
 function checkupHtml(checkup, saved) {
   if (!checkup) return "";
   return `
     <div class="chat-checkup">
-      <span aria-hidden="true">📅</span>
-      <span><strong>${formatDate(checkup.date)}에 다시 확인해요</strong>
-      <small>${esc(checkup.reason)} · ${saved ? "오늘 할 일에 추가했어요" : "저장이 안 되는 브라우저라 추가하지 못했어요"}</small></span>
+      📅 ${formatDate(checkup.date)}에 다시 확인하기 · ${saved ? "일정에 추가했어요" : "저장이 안 되는 브라우저라 추가하지 못했어요"}
+      <small>${esc(checkup.reason)}</small>
     </div>`;
 }
 
@@ -73,6 +92,7 @@ function setWaiting(on) {
   chatInput.disabled = on;
   consultPlant.disabled = on;
   document.getElementById("chat-send").disabled = on;
+  document.querySelectorAll("#chat-quick button").forEach((btn) => (btn.disabled = on));
 }
 
 // 고른 식물로 새 상담 시작
@@ -87,7 +107,18 @@ function startConsult(myPlantId) {
 function openConsult() {
   showScreen("screen-consult");
   const myPlants = getMyPlants();
+  const none = myPlants.length === 0;
+  document.getElementById("chat-none").hidden = !none;
+  document.getElementById("chat-quick").hidden = none;
+  document.getElementById("chat-form").hidden = none;
+  consultPlant.hidden = none;
   consultPlant.innerHTML = "";
+  if (none) {
+    consult.myPlantId = null;
+    chatLog.innerHTML = "";
+    addBubble("bot", "<p>상담하려면 먼저 내 식물을 등록해 주세요.<br>식물 종류와 물 준 기록을 보고 답해 드려요.</p>");
+    return;
+  }
   myPlants.forEach((mp) => consultPlant.add(new Option(`${plantById(mp.plantId).emoji} ${myPlantName(mp)}`, mp.id)));
   const still = myPlants.some((m) => m.id === consult.myPlantId);
   if (!still) startConsult(myPlants[0].id); // 하던 상담이 있으면 이어서
@@ -123,11 +154,18 @@ async function sendConsult(text) {
   const c = answer.checkup;
   const saved = c ? addCheckup(consult.myPlantId, c.date, c.reason) : false;
   const row = addBubble("bot",
-    stepsHtml(answer.steps) + `<p>${chatText(answer.text)}</p>` + sourcesHtml(answer.sources) + checkupHtml(c, saved));
+    stepsHtml(answer.steps) + answerHtml(answer.text) + sourcesHtml(answer.sources) + checkupHtml(c, saved));
   row.scrollIntoView({ block: "start" });
 }
 
 document.getElementById("consult-btn").addEventListener("click", openConsult);
+document.getElementById("chat-add").addEventListener("click", () => openAddPlant());
+
+document.querySelectorAll("#chat-quick button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (!consult.waiting) sendConsult(btn.textContent);
+  });
+});
 
 consultPlant.addEventListener("change", () => startConsult(consultPlant.value));
 

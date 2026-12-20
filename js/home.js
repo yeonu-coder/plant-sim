@@ -71,7 +71,7 @@ const SERVER_ERROR =
 
 // ===== 홈 화면 =====
 async function renderHome() {
-  document.getElementById("home-date").textContent = "오늘은 " + formatDate(todayString());
+  document.getElementById("home-date").textContent = formatDate(todayString());
   const myPlants = getMyPlants();
   const empty = myPlants.length === 0;
   document.getElementById("home-empty").hidden = !empty;
@@ -80,7 +80,10 @@ async function renderHome() {
   if (empty) return;
 
   // 서버 답을 기다리는 동안에도 식물 목록은 먼저 보여 줘요
-  renderPlantList(myPlants, null);
+  if (!document.getElementById("my-plant-list").children.length) renderPlantList(myPlants, null);
+  document.getElementById("stat-plants").textContent = myPlants.length;
+  document.getElementById("stat-collection").textContent = getCollection().length;
+  document.getElementById("stat-total").textContent = "/" + PLANTS.length;
   const no = ++home.requestNo;
   let schedule = null;
   try {
@@ -89,40 +92,110 @@ async function renderHome() {
     showNote("home-error", SERVER_ERROR, true);
   }
   if (no !== home.requestNo) return; // 더 새로운 요청이 있으면 이 답은 버려요
+  renderNews(schedule);
   renderTasks(schedule);
   renderPlantList(myPlants, schedule);
+}
+
+// 화면에 짧게 쓰는 이름: 별명이 있으면 별명
+function shortName(mp) {
+  return mp.nickname || plantById(mp.plantId).name;
+}
+
+// 받침에 맞게 "이/가" 붙이기. 한글로 끝나지 않으면 "이(가)"
+function withSubject(name) {
+  const code = name.charCodeAt(name.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return name + "이(가)";
+  return name + (code % 28 ? "이" : "가");
+}
+
+// 초록 카드: 오늘 상황을 한 줄로
+function renderNews(schedule) {
+  const tasks = schedule ? schedule.tasks : [];
+  const first = (kind) => {
+    const found = tasks.filter((t) => t.kind === kind);
+    const mp = found.length ? getMyPlants().find((m) => m.id === found[0].myPlantId) : null;
+    return mp ? { name: shortName(mp), more: found.length - 1 } : null;
+  };
+  const water = first("water");
+  const check = first("check");
+  const record = first("record");
+  let text = "오늘은 할 일이 없어요. 식물들이 편안해요 🌿";
+  if (!schedule) text = "지금은 오늘 할 일을 계산할 수 없어요";
+  else if (water) text = water.more ? `${water.name} 외 ${water.more}개 식물이 물을 기다리고 있어요 💧` : `${withSubject(water.name)} 물을 기다리고 있어요 💧`;
+  else if (check) text = `${check.name} 상태를 다시 확인할 날이에요 🔍`;
+  else if (record) text = `${record.name}에게 마지막으로 물 준 날을 기록해 주세요 📝`;
+  document.getElementById("news-title").textContent = text;
+  document.getElementById("stat-tasks").textContent = schedule ? tasks.length : "-";
+}
+
+const CHECK_DONE = "다시 확인 완료"; // 확인을 끝냈을 때 남기는 메모의 첫 부분
+
+// 오늘 끝낸 일: 오늘 날짜의 물 주기 기록과 "다시 확인 완료" 메모에서 찾아요
+function doneToday() {
+  const logs = getCareLogs().filter((l) => l.date === todayString());
+  const done = [];
+  getMyPlants().forEach((mp) => {
+    const mine = logs.filter((l) => l.myPlantId === mp.id);
+    if (mine.some((l) => l.type === "water")) done.push(`${shortName(mp)} 물 주기`);
+    if (mine.some((l) => l.type === "memo" && l.note.startsWith(CHECK_DONE))) done.push(`${shortName(mp)} 다시 확인`);
+  });
+  return done;
+}
+
+// 할 일 한 줄에 쓸 말: 제목, 작은 글씨, 배지
+function taskWords(task) {
+  const mp = getMyPlants().find((m) => m.id === task.myPlantId);
+  const plant = plantById(mp.plantId);
+  const name = shortName(mp);
+  const chip = task.overdueDays > 0 ? ["is-late", `${task.overdueDays}일 지남`] : ["is-water", "오늘"];
+  if (task.kind === "record") return { title: `${name} 물 준 날 기록하기`, sub: "기록이 있어야 일정을 계산해요", chip: ["is-need", "기록 필요"] };
+  if (task.kind === "check") return { title: `${name} 다시 확인`, sub: task.reason || "식물 상태를 살펴봐 주세요", chip };
+  return { title: `${name} 물 주기`, sub: `${plant.name} · 권장 ${plant.waterDays}일마다`, chip };
 }
 
 function renderTasks(schedule) {
   const list = document.getElementById("task-list");
   list.innerHTML = "";
   const tasks = schedule ? schedule.tasks : [];
-  document.getElementById("task-empty").hidden = !schedule || tasks.length > 0;
+  const done = doneToday();
+  const empty = document.getElementById("task-empty");
+  empty.hidden = tasks.length + done.length > 0;
+  empty.textContent = schedule ? "오늘은 할 일이 없어요 🌿" : "서버에 연결되면 할 일을 보여 드려요";
 
   tasks.forEach((task) => {
-    const li = document.createElement("li");
-    li.className = "task" + (task.overdueDays > 0 ? " is-late" : "");
+    const { title, sub, chip } = taskWords(task);
     const isRecord = task.kind === "record"; // 물 준 기록이 없는 식물: 기록 화면으로 안내
-    const when = isRecord ? "기록이 있어야 다음 물 줄 날을 알려 드려요"
-      : task.overdueDays > 0 ? `${task.overdueDays}일 지났어요` : "오늘";
-    const icon = { water: "💧", check: "🔍", record: "📝" }[task.kind];
+    const li = document.createElement("li");
+    li.className = "todo-item";
     li.innerHTML = `
-      <span class="task-icon" aria-hidden="true">${icon}</span>
-      <span class="task-text"><strong>${esc(task.title)}</strong><small>${when}</small></span>
-      <button class="btn ${isRecord ? "btn-sub" : "btn-main"} btn-small task-done">${isRecord ? "기록하기" : "완료"}</button>`;
-    li.querySelector(".task-done").addEventListener("click", () =>
-      isRecord ? openWaterRecord(task.myPlantId) : completeTask(task));
+      <button class="todo-check"><span></span></button>
+      <span class="todo-text">${esc(title)}<small>${esc(sub)}</small></span>
+      <span class="state-chip ${chip[0]}">${chip[1]}</span>`;
+    const check = li.querySelector(".todo-check");
+    check.setAttribute("aria-label", title + (isRecord ? "" : " 완료하기"));
+    check.addEventListener("click", () => (isRecord ? openWaterRecord(task.myPlantId) : completeTask(task)));
+    list.appendChild(li);
+  });
+
+  done.forEach((title) => {
+    const li = document.createElement("li");
+    li.className = "todo-item is-done";
+    li.innerHTML = `
+      <span class="todo-check" aria-hidden="true"><span>✓</span></span>
+      <span class="todo-text">${esc(title)}<small>오늘 완료</small></span>
+      <span class="state-chip is-ok">완료</span>`;
     list.appendChild(li);
   });
 }
 
-// R13: 완료 → 돌봄 기록 추가 → 목록에서 빠짐
+// R13: 완료 → 돌봄 기록 추가 → 할 일에서 빠지고 "완료"로 표시
 function completeTask(task) {
   if (task.kind === "water") {
     addCareLog(task.myPlantId, "water", todayString(), "");
   } else {
     completeCheckup(task.checkupId);
-    addCareLog(task.myPlantId, "memo", todayString(), "다시 확인 완료" + (task.reason ? ": " + task.reason : ""));
+    addCareLog(task.myPlantId, "memo", todayString(), CHECK_DONE + (task.reason ? ": " + task.reason : ""));
   }
   renderHome();
 }
@@ -133,11 +206,20 @@ function openWaterRecord(myPlantId) {
   document.getElementById("log-form").scrollIntoView({ block: "start" });
 }
 
-function waterLine(row) {
-  if (!row) return "";
-  if (!row.nextWaterDate) return "💧 물 준 기록 없음";
-  const late = daysFromToday(row.nextWaterDate) < 0;
-  return `💧 다음 물: ${formatDate(row.nextWaterDate)} <b class="${late ? "late" : ""}">${relativeText(row.nextWaterDate)}</b>`;
+// 물 주기 게이지: 마지막으로 물 준 날부터 다음 물 줄 날까지 얼마나 왔는지
+function waterGauge(row, waterDays) {
+  if (!row.lastWaterDate) {
+    return { chip: ["is-need", "기록 필요"], percent: 0, left: "물 준 기록 없음", right: "" };
+  }
+  const since = -daysFromToday(row.lastWaterDate);
+  const left = daysFromToday(row.nextWaterDate);
+  return {
+    chip: left <= 0 ? ["is-late", "물 주기"] : ["is-water", `${left}일 남음`],
+    percent: Math.min(100, Math.max(4, (since / waterDays) * 100)), // 오늘 준 날도 조금은 보이게
+    late: left <= 0,
+    left: since === 0 ? "오늘 물 줌" : `마지막 물 ${since}일 전`,
+    right: left < 0 ? `${-left}일 지났어요` : left === 0 ? "오늘 물 주세요" : `다음 물 ${formatDate(row.nextWaterDate)}`,
+  };
 }
 
 function renderPlantList(myPlants, schedule) {
@@ -146,17 +228,40 @@ function renderPlantList(myPlants, schedule) {
   const list = document.getElementById("my-plant-list");
   list.innerHTML = "";
   myPlants.forEach((mp) => {
+    const plant = plantById(mp.plantId);
+    const gauge = rows[mp.id] ? waterGauge(rows[mp.id], plant.waterDays) : null;
+    const together = DATE_RE.test(mp.adoptedDate) ? 1 - daysFromToday(mp.adoptedDate) : 0;
     const li = document.createElement("li");
-    const btn = document.createElement("button");
-    btn.className = "my-plant-item";
-    btn.appendChild(createPlantImage(plantById(mp.plantId), "plant-thumb thumb-small"));
-    const text = document.createElement("span");
-    text.className = "my-plant-text";
-    text.innerHTML = `<strong>${esc(myPlantName(mp))}</strong><small>${schedule ? waterLine(rows[mp.id]) : ""}</small>`;
-    btn.appendChild(text);
-    btn.insertAdjacentHTML("beforeend", '<span class="chevron" aria-hidden="true">›</span>');
-    btn.addEventListener("click", () => openMyPlant(mp.id));
-    li.appendChild(btn);
+    li.className = "plant-item";
+    li.innerHTML = `
+      <button class="plant-row">
+        <span class="plant-name"><strong>${esc(shortName(mp))}</strong><small>${esc(plant.name)}${together > 0 ? ` · 함께한 지 ${together}일` : ""}</small></span>
+        ${gauge ? `<span class="state-chip ${gauge.chip[0]}">${gauge.chip[1]}</span>` : ""}
+      </button>`;
+    const open = li.querySelector(".plant-row");
+    open.prepend(createPlantImage(plant, "plant-thumb thumb-small"));
+    open.addEventListener("click", () => openMyPlant(mp.id));
+    if (gauge) {
+      li.insertAdjacentHTML("beforeend", `
+        <div class="gauge">
+          <div class="gauge-bar" aria-hidden="true"><div class="gauge-fill ${gauge.late ? "is-late" : ""}" style="width:${gauge.percent}%"></div></div>
+          <p class="gauge-text"><span>${gauge.left}</span><span>${gauge.right}</span></p>
+        </div>`);
+    }
+    // 오늘 이미 줬으면 버튼을 숨겨서 두 번 기록되지 않게 해요
+    const wateredToday = getCareLogs().some((l) => l.myPlantId === mp.id && l.type === "water" && l.date === todayString());
+    if (!wateredToday) {
+      const btn = document.createElement("button");
+      btn.className = "btn-water";
+      btn.textContent = "💧 물 줬어요";
+      btn.setAttribute("aria-label", `${shortName(mp)} 물 줬어요`);
+      btn.addEventListener("click", () => {
+        btn.disabled = true;
+        addCareLog(mp.id, "water", todayString(), "");
+        renderHome();
+      });
+      li.appendChild(btn);
+    }
     list.appendChild(li);
   });
 }
@@ -383,9 +488,32 @@ document.getElementById("delete-plant-btn").addEventListener("click", () => {
 
 // app.js의 showScreen이 화면을 바꿀 때마다 불러요
 function onScreenShown(id) {
+  updateTabs(id);
   if (id === "screen-home") renderHome();
   if (id === "screen-my-plant") renderMyPlant();
 }
 
+// ===== 아래 탭 =====
+// 게임·구매는 하던 일에 집중하게, 상담은 아래에 입력 칸이 있어서 탭을 숨겨요
+const NO_TABS = ["screen-game", "screen-shop", "screen-consult"];
+// 탭에 없는 화면은 어느 탭에 속하는지
+const TAB_OF = { "screen-add-plant": "screen-home", "screen-my-plant": "screen-home", "screen-result": "screen-start", "screen-done": "screen-start" };
+
+function updateTabs(id) {
+  const hidden = NO_TABS.includes(id);
+  document.getElementById("tabbar").hidden = hidden;
+  document.body.classList.toggle("has-tabs", !hidden);
+  document.body.classList.toggle("is-chat", id === "screen-consult");
+  document.querySelectorAll("#tabbar button").forEach((btn) => {
+    if (btn.dataset.tab === (TAB_OF[id] || id)) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
+  });
+}
+
+document.querySelectorAll("#tabbar button").forEach((btn) => {
+  btn.addEventListener("click", () => (btn.dataset.tab === "screen-consult" ? openConsult() : showScreen(btn.dataset.tab)));
+});
+
+updateTabs("screen-home");
 syncCollectionWithMyPlants(); // 예전에 등록한 내 식물도 도감에
 renderHome(); // 처음 열었을 때 홈 화면 그리기

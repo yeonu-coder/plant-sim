@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeon+Sung&text=%EB%A7%88%EC%9D%B4%ED%94%8C%EB%9E%9C%ED%85%8C%EB%A6%AC%EC%96%B4&display=swap">
-  <link rel="stylesheet" href="./css/style.css?v=20261220-4">
+  <link rel="stylesheet" href="./css/style.css?v=20261220-5">
 </head>
 <body>
   <main class="app">
@@ -16,11 +16,8 @@
     <!-- 0. 홈(내 식물) 화면: 앱을 열면 가장 먼저 보여요 -->
     <section id="screen-home" class="screen is-active">
       <header class="home-head">
-        <img class="home-logo" src="./assets/myp-logo.svg" alt="" aria-hidden="true">
-        <div>
-          <h1 class="home-title">마이플랜테리어</h1>
-          <p class="home-sub" id="home-date"></p>
-        </div>
+        <h1><img class="home-logo" src="./assets/myp-logo.svg" alt="마이플랜테리어"></h1>
+        <p class="home-date" id="home-date"></p>
       </header>
 
       <p class="notice is-error" id="home-error" hidden></p>
@@ -37,32 +34,41 @@
       </div>
 
       <div id="home-main">
+        <!-- 초록 요약 카드 -->
+        <div class="news">
+          <p class="news-label">오늘의 식물 소식</p>
+          <h2 class="news-title" id="news-title"></h2>
+          <ul class="news-stats">
+            <li><b id="stat-plants">0</b>식물</li>
+            <li><b id="stat-tasks">-</b>오늘 할 일</li>
+            <li><b id="stat-collection">0</b><span id="stat-total"></span> 도감</li>
+          </ul>
+          <span class="news-pot" aria-hidden="true">🪴</span>
+        </div>
+
         <!-- 오늘 할 일 -->
-        <div class="card home-card">
-          <h2 class="card-title">✅ 오늘 할 일</h2>
-          <ul class="task-list" id="task-list"></ul>
-          <p class="task-empty" id="task-empty" hidden>오늘 할 일을 모두 끝냈어요 🌿</p>
+        <div class="sec-head">
+          <h2>오늘 할 일</h2>
+          <button class="sec-link" id="ics-btn">📅 캘린더로 내보내기</button>
+        </div>
+        <p class="notice" id="ics-note" hidden></p>
+        <div class="todo">
+          <ul id="task-list"></ul>
+          <p class="task-empty" id="task-empty" hidden>오늘은 할 일이 없어요 🌿</p>
         </div>
 
-        <!-- 내 식물 목록 -->
-        <div class="card home-card">
-          <div class="card-head">
-            <h2 class="card-title">🪴 내 식물</h2>
-            <button class="btn btn-sub btn-small" id="home-add">+ 등록</button>
-          </div>
-          <ul class="my-plant-list" id="my-plant-list"></ul>
+        <!-- 내 식물 -->
+        <div class="sec-head">
+          <h2>내 식물</h2>
+          <button class="sec-link" id="home-add">+ 등록</button>
         </div>
+        <ul class="my-plant-list" id="my-plant-list"></ul>
 
-        <div class="stack">
-          <button class="btn btn-main" id="consult-btn">💬 돌봄 상담하기</button>
-          <button class="btn btn-sub" id="ics-btn">📅 캘린더로 내보내기 (30일)</button>
-          <p class="notice" id="ics-note" hidden></p>
-        </div>
-      </div>
-
-      <div class="button-row">
-        <button class="btn btn-sub btn-small" data-go="screen-start">🌱 식물 추천받기</button>
-        <button class="btn btn-sub btn-small" data-go="screen-collection">📖 도감</button>
+        <button class="consult-card" id="consult-btn">
+          <span class="consult-icon" aria-hidden="true">🩺</span>
+          <span class="consult-text"><strong>잎이 이상해요?</strong><small>상황을 적으면 원인과 해결법을 찾아 드려요</small></span>
+          <span class="consult-go">상담하기</span>
+        </button>
       </div>
     </section>
 
@@ -133,23 +139,35 @@
 
     <!-- 0-3. 돌봄 상담 화면 -->
     <section id="screen-consult" class="screen">
-      <button class="back-btn" data-go="screen-home" aria-label="돌아가기">←</button>
-      <h2 class="screen-title">💬 돌봄 상담</h2>
-
-      <label class="consult-plant">
-        <span>상담할 식물</span>
-        <select id="consult-plant"></select>
-      </label>
+      <header class="chat-top">
+        <button class="back-btn" data-go="screen-home" aria-label="돌아가기">←</button>
+        <h2>돌봄 상담</h2>
+        <select id="consult-plant" aria-label="상담할 식물"></select>
+      </header>
 
       <p class="privacy-note">🔒 이름·주소·전화번호 같은 개인정보를 적지 마세요. 상담 내용은 무료 AI 제공자에게 전달되고 보관될 수 있어요.</p>
 
       <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
 
+      <!-- 등록한 식물이 없을 때 -->
+      <div class="chat-none" id="chat-none" hidden>
+        <button class="btn btn-main" id="chat-add">🪴 내 식물 등록하기</button>
+      </div>
+
+      <!-- 자주 하는 질문: 누르면 바로 물어봐요 -->
+      <div class="chat-quick" id="chat-quick">
+        <button type="button">잎이 노래져요</button>
+        <button type="button">줄기가 물러요</button>
+        <button type="button">물 언제 줘요?</button>
+      </div>
+
       <form class="chat-form" id="chat-form">
-        <textarea id="chat-input" rows="1" maxlength="500" placeholder="예: 잎 끝이 갈색으로 말라요" aria-label="상담할 내용"></textarea>
-        <button class="btn btn-main" id="chat-send" type="submit">보내기</button>
+        <div class="chat-input-row">
+          <textarea id="chat-input" rows="1" maxlength="500" placeholder="식물 상태를 적어 주세요" aria-label="상담할 내용"></textarea>
+          <button id="chat-send" type="submit" aria-label="보내기">↑</button>
+        </div>
+        <p>AI의 답은 틀릴 수 있어요. 출처를 함께 확인해 주세요.</p>
       </form>
-      <p class="small-note">AI 상담원의 답은 틀릴 수 있어요. 출처를 함께 확인해 주세요.</p>
     </section>
 
     <!-- 1. 시작 화면 -->
@@ -297,6 +315,14 @@
 
   </main>
 
+  <!-- 아래 탭 (게임·구매·상담 화면에서는 숨겨요) -->
+  <nav class="tabbar" id="tabbar" aria-label="메뉴">
+    <button data-tab="screen-home"><span aria-hidden="true">🏡</span>홈</button>
+    <button data-tab="screen-consult"><span aria-hidden="true">💬</span>상담</button>
+    <button data-tab="screen-collection"><span aria-hidden="true">📖</span>도감</button>
+    <button data-tab="screen-start"><span aria-hidden="true">🌱</span>추천</button>
+  </nav>
+
   <!-- 4. 상세보기 (결과 화면 위에 뜨는 팝업) -->
   <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-name">
     <div class="detail-inner">
@@ -307,14 +333,14 @@
     </div>
   </dialog>
 
-  <script src="./js/data/plants.js?v=20261220-4"></script>
-  <script src="./js/data/questions.js?v=20261220-4"></script>
-  <script src="./js/data/shops.js?v=20261220-4"></script>
-  <script src="./js/storage.js?v=20261220-4"></script>
-  <script src="./js/recommend.js?v=20261220-4"></script>
-  <script src="./js/plant-image.js?v=20261220-4"></script>
-  <script src="./js/app.js?v=20261220-4"></script>
-  <script src="./js/home.js?v=20261220-4"></script>
-  <script src="./js/consult.js?v=20261220-4"></script>
+  <script src="./js/data/plants.js?v=20261220-5"></script>
+  <script src="./js/data/questions.js?v=20261220-5"></script>
+  <script src="./js/data/shops.js?v=20261220-5"></script>
+  <script src="./js/storage.js?v=20261220-5"></script>
+  <script src="./js/recommend.js?v=20261220-5"></script>
+  <script src="./js/plant-image.js?v=20261220-5"></script>
+  <script src="./js/app.js?v=20261220-5"></script>
+  <script src="./js/home.js?v=20261220-5"></script>
+  <script src="./js/consult.js?v=20261220-5"></script>
 </body>
 </html>
