@@ -195,7 +195,7 @@ function renderResult() {
     const p = item.plant;
     const card = document.createElement("article");
     card.className = "plant-card";
-    card.appendChild(createPlantImage(p, "plant-thumb"));
+    card.appendChild(createPhotoButton(p, "plant-thumb"));
 
     const body = document.createElement("div");
     body.className = "plant-body";
@@ -317,8 +317,8 @@ function sourceHTML(p) {
 function openDetail(p) {
   const content = document.getElementById("detail-content");
   content.innerHTML = `
+    <div class="detail-image"></div>
     <div class="detail-head">
-      <div class="detail-image"></div>
       <div>
         <h2 class="detail-name" id="detail-name">${p.name}</h2>
         <p class="plant-summary">${p.summary}</p>
@@ -343,7 +343,7 @@ function openDetail(p) {
 
     <p class="detail-source">${sourceHTML(p)}</p>
   `;
-  content.querySelector(".detail-image").appendChild(createPlantImage(p, "plant-thumb thumb-big"));
+  content.querySelector(".detail-image").appendChild(createPhotoButton(p, "photo-full"));
   const credit = createPhotoCredit(p);
   if (credit) content.appendChild(credit);
 
@@ -389,7 +389,7 @@ function openShop(plant) {
       ${getCollection().includes(plant.id) ? '<p class="owned-note">📖 이미 도감에 있는 식물이에요</p>' : ""}
     </div>
   `;
-  info.querySelector(".detail-image").appendChild(createPlantImage(plant, "plant-thumb"));
+  info.querySelector(".detail-image").appendChild(createPhotoButton(plant, "plant-thumb"));
 
   const list = document.getElementById("shop-list");
   list.innerHTML = "";
@@ -484,16 +484,18 @@ function renderCollection() {
   grid.innerHTML = "";
   PLANTS.forEach((plant) => {
     const owned = collection.includes(plant.id);
-    const cell = document.createElement(owned ? "button" : "div");
+    const cell = document.createElement("div");
     cell.className = "collection-cell" + (owned ? " is-owned" : "");
     // 안 모은 식물은 사진 대신 흐린 실루엣
-    cell.appendChild(owned ? createPlantImage(plant, "collection-image") : createPlantEmoji(plant, "collection-image"));
-    const name = document.createElement("span");
+    cell.appendChild(owned ? createPhotoButton(plant, "collection-image") : createPlantEmoji(plant, "collection-image"));
+    // 사진을 누르면 크게 보기, 이름을 누르면 상세보기
+    const name = document.createElement(owned ? "button" : "span");
     name.className = "collection-name";
     name.textContent = owned ? plant.name : "?";
     cell.appendChild(name);
     if (owned) {
-      cell.addEventListener("click", () => openDetail(plant));
+      name.setAttribute("aria-label", plant.name + " 자세히 보기");
+      name.addEventListener("click", () => openDetail(plant));
     } else {
       cell.setAttribute("aria-label", "아직 모으지 않은 식물");
     }

@@ -22,11 +22,16 @@ class PhotoTest(unittest.TestCase):
         for i, p in WITH_PHOTO.items():
             self.assertEqual(p["image"], "./assets/plants/%s.jpg" % i)
 
+    def test_every_photo_has_large_version(self):
+        # 크게 보기용 사진: assets/plants/large/ (가로 약 1000px)
+        self.assertEqual({f.name for f in (FOLDER / "large").iterdir()}, {i + ".jpg" for i in WITH_PHOTO})
+
     def test_photos_are_small(self):
-        sizes = [f.stat().st_size for f in FOLDER.glob("*.jpg")]
-        self.assertLess(max(sizes), 120_000)
-        self.assertLess(sum(sizes), 1_500_000)
-        for f in FOLDER.glob("*.jpg"):
+        small = [f.stat().st_size for f in FOLDER.glob("*.jpg")]
+        large = [f.stat().st_size for f in (FOLDER / "large").glob("*.jpg")]
+        self.assertLess(max(small), 120_000)
+        self.assertLess(sum(small) + sum(large), 5_000_000)  # 작은 사진과 큰 사진을 모두 합쳐 5MB
+        for f in FOLDER.rglob("*.jpg"):
             self.assertTrue(f.read_bytes().startswith(b"\xff\xd8\xff"), f.name)
 
     def test_only_free_licenses(self):
@@ -42,8 +47,15 @@ class PhotoTest(unittest.TestCase):
             for value in (WITH_PHOTO[i]["name"], c["author"], c["license"], c["url"]):
                 self.assertIn(value, row)
 
-    def test_index_loads_credits(self):
-        self.assertRegex((ROOT / "index.html").read_text(encoding="utf-8"), r"js/data/photo-credits\.js\?v=")
+    def test_index_loads_photo_scripts(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertRegex(html, r"js/data/photo-credits\.js\?v=")
+        self.assertRegex(html, r"js/photo-viewer\.js\?v=")
+
+    def test_focus_points_are_valid(self):
+        # photoFocus: 작은 카드에서 보여 줄 세로 위치(%)
+        for i, p in WITH_PHOTO.items():
+            self.assertRegex(p.get("photoFocus", "50% 50%"), r"^\d{1,3}% \d{1,3}%$", i)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-// 식물 사진의 출처. 사진은 모두 위키미디어 공용(Wikimedia Commons)에서 가져와 가로 400px로 줄였어요.
+// 식물 사진의 출처. 사진은 모두 위키미디어 공용(Wikimedia Commons)에서 가져와 크기를 줄였어요. (작은 사진 400px, 큰 사진 1000px)
 // 사진을 바꾸면 여기와 docs/image-credits.md를 같이 고쳐요. (tests/test_photos.py가 확인해요)
 window.PHOTO_CREDITS = {
   "monstera": {
@@ -51,11 +51,11 @@ window.PHOTO_CREDITS = {
     "url": "https://commons.wikimedia.org/wiki/File:Ficus_elastica_210128663.jpg"
   },
   "hoya": {
-    "author": "JLPC",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "title": "Hoya FR 2013.jpg",
-    "url": "https://commons.wikimedia.org/wiki/File:Hoya_FR_2013.jpg"
+    "author": "Dandarmkd",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "Hoya carnosa - Ботаничка градина Скопје (1).jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Hoya_carnosa_-_%D0%91%D0%BE%D1%82%D0%B0%D0%BD%D0%B8%D1%87%D0%BA%D0%B0_%D0%B3%D1%80%D0%B0%D0%B4%D0%B8%D0%BD%D0%B0_%D0%A1%D0%BA%D0%BE%D0%BF%D1%98%D0%B5_(1).jpg"
   },
   "calathea": {
     "author": "David J. Stang",
@@ -86,11 +86,11 @@ window.PHOTO_CREDITS = {
     "url": "https://commons.wikimedia.org/wiki/File:Echeveria_on_white_background.jpg"
   },
   "haworthia": {
-    "author": "Pirbo",
-    "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-    "title": "Haworthia attenuata 33.jpg",
-    "url": "https://commons.wikimedia.org/wiki/File:Haworthia_attenuata_33.jpg"
+    "author": "Dandy1022",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "title": "Haworthiopsis attenuata in pot.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Haworthiopsis_attenuata_in_pot.jpg"
   },
   "boston-fern": {
     "author": "Kor!An (Корзун Андрей)",
@@ -128,11 +128,11 @@ window.PHOTO_CREDITS = {
     "url": "https://commons.wikimedia.org/wiki/File:Dypsis_lutescens1.jpg"
   },
   "fiddle-leaf-fig": {
-    "author": "Diogo Luiz",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "title": "Ficus lyrata 98162192.jpg",
-    "url": "https://commons.wikimedia.org/wiki/File:Ficus_lyrata_98162192.jpg"
+    "author": "Mokkie",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "title": "Fiddle leaf fig 2.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Fiddle_leaf_fig_2.jpg"
   },
   "olive": {
     "author": "Rosa-Maria Rinkl",

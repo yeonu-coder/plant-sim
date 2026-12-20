@@ -14,8 +14,24 @@ function createPlantImage(plant, className) {
   img.src = plant.image;
   img.alt = plant.name;
   img.className = className;
+  img.draggable = false;
+  if (plant.photoFocus) img.style.objectPosition = plant.photoFocus; // 잘릴 때 식물 가운데가 보이게
   img.addEventListener("error", () => img.replaceWith(createPlantEmoji(plant, className)));
   return img;
+}
+
+// 누르면 크게 보이는 사진 (photo-viewer.js). 사진이 없으면 그냥 이모지
+function createPhotoButton(plant, className) {
+  if (!plant.image) return createPlantEmoji(plant, className);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "photo-btn";
+  btn.setAttribute("aria-label", plant.name + " 사진 크게 보기");
+  const img = createPlantImage(plant, className);
+  img.addEventListener("error", () => btn.replaceWith(createPlantEmoji(plant, className)));
+  btn.appendChild(img);
+  btn.addEventListener("click", () => openPhoto(plant));
+  return btn;
 }
 
 // 사진 출처 한 줄 (작가 · 라이선스 · 원본 링크). 사진이 없는 식물은 null

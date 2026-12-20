@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeon+Sung&text=%EB%A7%88%EC%9D%B4%ED%94%8C%EB%9E%9C%ED%85%8C%EB%A6%AC%EC%96%B4&display=swap">
-  <link rel="stylesheet" href="./css/style.css?v=20261220-6">
+  <link rel="stylesheet" href="./css/style.css?v=20261220-7">
 </head>
 <body>
   <main class="app">
@@ -334,15 +334,30 @@
     </div>
   </dialog>
 
-  <script src="./js/data/plants.js?v=20261220-6"></script>
-  <script src="./js/data/photo-credits.js?v=20261220-6"></script>
-  <script src="./js/data/questions.js?v=20261220-6"></script>
-  <script src="./js/data/shops.js?v=20261220-6"></script>
-  <script src="./js/storage.js?v=20261220-6"></script>
-  <script src="./js/recommend.js?v=20261220-6"></script>
-  <script src="./js/plant-image.js?v=20261220-6"></script>
-  <script src="./js/app.js?v=20261220-6"></script>
-  <script src="./js/home.js?v=20261220-6"></script>
-  <script src="./js/consult.js?v=20261220-6"></script>
+  <!-- 사진 크게 보기 -->
+  <dialog id="photo-dialog" class="photo-dialog" aria-labelledby="photo-title">
+    <div class="photo-top">
+      <h2 id="photo-title"></h2>
+      <button id="photo-close" aria-label="닫기">✕</button>
+    </div>
+    <div class="photo-stage" id="photo-stage"><img id="photo-large" alt="" draggable="false"></div>
+    <div class="photo-bottom">
+      <p class="photo-hint is-touch">두 손가락으로 벌리면 확대돼요</p>
+      <p class="photo-hint is-mouse">사진을 클릭하거나 휠을 굴리면 확대돼요</p>
+      <div id="photo-credit-box"></div>
+    </div>
+  </dialog>
+
+  <script src="./js/data/plants.js?v=20261220-7"></script>
+  <script src="./js/data/photo-credits.js?v=20261220-7"></script>
+  <script src="./js/data/questions.js?v=20261220-7"></script>
+  <script src="./js/data/shops.js?v=20261220-7"></script>
+  <script src="./js/storage.js?v=20261220-7"></script>
+  <script src="./js/recommend.js?v=20261220-7"></script>
+  <script src="./js/plant-image.js?v=20261220-7"></script>
+  <script src="./js/photo-viewer.js?v=20261220-7"></script>
+  <script src="./js/app.js?v=20261220-7"></script>
+  <script src="./js/home.js?v=20261220-7"></script>
+  <script src="./js/consult.js?v=20261220-7"></script>
 </body>
 </html>

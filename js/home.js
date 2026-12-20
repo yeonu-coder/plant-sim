@@ -234,13 +234,12 @@ function renderPlantList(myPlants, schedule) {
     const li = document.createElement("li");
     li.className = "plant-item";
     li.innerHTML = `
-      <button class="plant-row">
+      <div class="plant-row"><button class="plant-open">
         <span class="plant-name"><strong>${esc(shortName(mp))}</strong><small>${esc(plant.name)}${together > 0 ? ` · 함께한 지 ${together}일` : ""}</small></span>
         ${gauge ? `<span class="state-chip ${gauge.chip[0]}">${gauge.chip[1]}</span>` : ""}
-      </button>`;
-    const open = li.querySelector(".plant-row");
-    open.prepend(createPlantImage(plant, "plant-thumb thumb-small"));
-    open.addEventListener("click", () => openMyPlant(mp.id));
+      </button></div>`;
+    li.querySelector(".plant-row").prepend(createPhotoButton(plant, "plant-thumb thumb-small"));
+    li.querySelector(".plant-open").addEventListener("click", () => openMyPlant(mp.id));
     if (gauge) {
       li.insertAdjacentHTML("beforeend", `
         <div class="gauge">
@@ -392,7 +391,7 @@ async function renderMyPlant() {
       <p class="plant-summary">${esc(plant.name)}</p>
       ${hasDate ? `<p class="plant-summary">데려온 날 ${formatDate(mp.adoptedDate)}${together > 0 ? ` · 함께한 지 ${together}일째` : ""}</p>` : ""}
     </div>`;
-  head.querySelector(".detail-image").appendChild(createPlantImage(plant, "plant-thumb thumb-big"));
+  head.querySelector(".detail-image").appendChild(createPhotoButton(plant, "photo-full"));
   document.getElementById("my-plant-credit").replaceChildren(...[createPhotoCredit(plant)].filter(Boolean));
 
   // 기록 남기기 칸
