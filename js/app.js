@@ -343,7 +343,9 @@ function openDetail(p) {
 
     <p class="detail-source">${sourceHTML(p)}</p>
   `;
-  content.querySelector(".detail-image").appendChild(createPlantImage(p, "plant-thumb"));
+  content.querySelector(".detail-image").appendChild(createPlantImage(p, "plant-thumb thumb-big"));
+  const credit = createPhotoCredit(p);
+  if (credit) content.appendChild(credit);
 
   state.selectedPlant = p; // 6단계 구매 화면에서 사용
   // 도감에 있는(구매한) 식물은 버튼 하나로 내 식물에 등록할 수 있어요
@@ -484,7 +486,8 @@ function renderCollection() {
     const owned = collection.includes(plant.id);
     const cell = document.createElement(owned ? "button" : "div");
     cell.className = "collection-cell" + (owned ? " is-owned" : "");
-    cell.appendChild(createPlantImage(plant, "collection-image"));
+    // 안 모은 식물은 사진 대신 흐린 실루엣
+    cell.appendChild(owned ? createPlantImage(plant, "collection-image") : createPlantEmoji(plant, "collection-image"));
     const name = document.createElement("span");
     name.className = "collection-name";
     name.textContent = owned ? plant.name : "?";

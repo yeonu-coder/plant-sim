@@ -392,7 +392,8 @@ async function renderMyPlant() {
       <p class="plant-summary">${esc(plant.name)}</p>
       ${hasDate ? `<p class="plant-summary">데려온 날 ${formatDate(mp.adoptedDate)}${together > 0 ? ` · 함께한 지 ${together}일째` : ""}</p>` : ""}
     </div>`;
-  head.querySelector(".detail-image").appendChild(createPlantImage(plant, "plant-thumb"));
+  head.querySelector(".detail-image").appendChild(createPlantImage(plant, "plant-thumb thumb-big"));
+  document.getElementById("my-plant-credit").replaceChildren(...[createPhotoCredit(plant)].filter(Boolean));
 
   // 기록 남기기 칸
   renderLogTypes();

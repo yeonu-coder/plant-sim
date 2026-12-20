@@ -450,6 +450,39 @@ button {
   font-size: 2.4rem;
 }
 
+/* 상세 화면의 큰 그림 */
+.thumb-big {
+  display: block;
+  width: 104px;
+  height: 104px;
+  border-radius: 22px;
+}
+
+.thumb-big.is-emoji {
+  font-size: 3.2rem;
+}
+
+/* 사진 출처: 화면 맨 아래 작은 글씨 */
+.photo-credit {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.photo-credit a {
+  color: inherit;
+}
+
+#detail-content .photo-credit {
+  margin-bottom: 16px;
+}
+
+#my-plant-credit {
+  text-align: center;
+}
+
 .plant-body {
   flex: 1;
   min-width: 0;

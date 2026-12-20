@@ -86,6 +86,7 @@ python3 scripts/convert_nongsaro.py           # 점검 후 js/data/plants.js 조
   - CSV 값이 비어 AI 초안으로 남은 항목은 `draftFields`에, 다른 이름·품종의 값을 쓴 경우는 `sourceNote`에 적었습니다(예: 고무나무 → "데코라고무나무 값 사용").
   - 확실하지 않은 정보는 지어내지 않고 `null`로 두어 "확인 중"으로 표시합니다.
 - 자세한 규칙: [docs/data-rules.md](docs/data-rules.md) · 손 검산: [docs/hand-check.md](docs/hand-check.md)
+- **식물 사진 20장:** 위키미디어 공용의 CC0·CC BY·CC BY-SA 사진을 가로 400px로 줄여 썼습니다. 작가·라이선스·원본 링크: [docs/image-credits.md](docs/image-credits.md)
 
 ## 10. AI 도구 사용 범위
 
