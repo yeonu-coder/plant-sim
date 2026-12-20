@@ -164,10 +164,6 @@ function renderPlantList(myPlants, schedule) {
 document.getElementById("home-add").addEventListener("click", () => openAddPlant());
 document.getElementById("home-add-empty").addEventListener("click", () => openAddPlant());
 
-document.getElementById("consult-btn").addEventListener("click", () => {
-  showNote("consult-note", "돌봄 상담은 준비 중이에요. 곧 열려요!");
-});
-
 // R14: 캘린더 파일(.ics) 내려받기
 document.getElementById("ics-btn").addEventListener("click", async () => {
   try {

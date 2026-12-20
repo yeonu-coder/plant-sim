@@ -24,11 +24,13 @@
 | `.env.example` | 1 | 키 이름만 |
 | `docs/care-guides/*.md` | 2 | 증상 8개 문서(출처 링크, 확인 상태) |
 | `guides.py` | 2 | 돌봄 문서 검색(점수, "근거 약함") |
+| `model_api.py` | 3 | OpenRouter 호출(수업 5주차 방식), 기본 모델, 시간 제한, 사용량 오류 처리 |
+| `js/consult.js` | 3 | 상담 화면: 말풍선, "이렇게 확인했어요", 출처 태그, 추가된 일정 |
 | `agent.py` | 3 | 에이전트: 도구 5개 이내, 행동 기록, 출처, 근거 없으면 "확인된 정보가 없어요" |
 | `scripts/run_scenarios.py`, `docs/agent-check.md` | 3 | 상담 상황 10개 실행·기록(호출 수, 한도 오류 시 멈춤) |
 | `tests/test_*.py` | 1~3 | `python3 -m unittest` (인터넷·키 없이 통과) |
 
-**AI 모델:** OpenRouter 무료 모델(`:free`). 이름은 `.env`의 `OPENROUTER_MODEL`에서 읽고, 3단계 시작 때 OpenRouter 무료 모델 목록에서 도구 호출(tool calling)을 지원하는 것으로 정한다.
+**AI 모델:** OpenRouter 무료 모델(`:free`). 기본값은 도구 호출(tools)을 지원하는 `nvidia/nemotron-3.5-super-vl:free`(2026-12-20 확인)이고, `.env`에 `OPENROUTER_MODEL`이 있으면 그것을 쓴다.
 
 ## 단계와 합격 기준
 

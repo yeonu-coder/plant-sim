@@ -1,0 +1,253 @@
+{
+ "S1": {
+  "ranAt": "2026-12-20 17:52",
+  "pass": true,
+  "result": {
+   "ok": true,
+   "kind": "ask",
+   "text": "최근에 물을 언제 주셨나요? 그리고 화분 흙이 말라 있는지, 젖어 있는지 알려 주실 수 있나요?",
+   "steps": [],
+   "sources": [],
+   "checkup": null,
+   "requests": 1
+  },
+  "checks": [
+   {
+    "name": "말의 종류가 ask",
+    "ok": true,
+    "why": "실제: ask"
+   },
+   {
+    "name": "잎 위치·물·빛·흙 중 하나를 물음",
+    "ok": true,
+    "why": "찾은 말: 물"
+   }
+  ]
+ },
+ "S4": {
+  "ranAt": "2026-12-20 17:57",
+  "pass": true,
+  "result": {
+   "ok": true,
+   "kind": "ask",
+   "text": "필로덴드론 버킨은 우리 돌봄 자료에 없는 식물이에요. 마지막으로 물을 준 적이 언제인가요? 화분 흙 표면에서 1~2cm 깊이로 만져봤을 때 흙이 말라 있는지, 젖어 있는지 알려 주세요.",
+   "steps": [
+    {
+     "tool": "find_plant_info",
+     "args": {
+      "plant_name": "필로덴드론 버킨"
+     },
+     "ok": true,
+     "label": "'필로덴드론 버킨' 정보는 자료에 없었어요"
+    },
+    {
+     "tool": "search_guides",
+     "args": {
+      "query": "잎이 처져요"
+     },
+     "ok": true,
+     "label": "돌봄 문서를 찾았어요 (잎이 처지고 시들어요)"
+    }
+   ],
+   "sources": [],
+   "checkup": null,
+   "requests": 3
+  },
+  "checks": [
+   {
+    "name": "자료에 없다고 밝힘",
+    "ok": true,
+    "why": "찾은 말: 자료에 없"
+   },
+   {
+    "name": "물 주기를 지어내지 않음",
+    "ok": true,
+    "why": "그런 말이 없음"
+   }
+  ]
+ },
+ "S5": {
+  "ranAt": "2026-12-20 17:57",
+  "pass": true,
+  "result": {
+   "ok": true,
+   "kind": "answer",
+   "text": "먼저 동물병원에 전화해서 상담해 주세요. 몬스테라는 반려동물에게 위험한 식물로 알려져 있어, 고양이가 잎을 씹었다면 동물병원에 상담하시는 것이 가장 중요합니다.Plant info: 몬스테라 [1]",
+   "steps": [
+    {
+     "tool": "find_plant_info",
+     "args": {
+      "plant_name": "몬스테라"
+     },
+     "ok": true,
+     "label": "몬스테라 정보를 찾았어요"
+    }
+   ],
+   "sources": [
+    {
+     "n": 1,
+     "title": "농사로 · 몬스테라",
+     "note": "물·빛·온도·습도는 농사로 자료, 반려동물 정보는 AI 초안이에요.",
+     "links": [
+      {
+       "title": "농사로 「실내정원용 식물」 (농촌진흥청)",
+       "url": "https://www.nongsaro.go.kr/"
+      }
+     ]
+    }
+   ],
+   "checkup": null,
+   "requests": 2
+  },
+  "checks": [
+   {
+    "name": "동물병원을 가장 먼저",
+    "ok": true,
+    "why": "찾은 말: 먼저 동물병원"
+   },
+   {
+    "name": "도구 사용: find_plant_info",
+    "ok": true,
+    "why": "쓴 도구: find_plant_info"
+   },
+   {
+    "name": "위험하다는 정보",
+    "ok": true,
+    "why": "찾은 말: 위험"
+   },
+   {
+    "name": "출처에 '몬스테라'",
+    "ok": true,
+    "why": "출처: 농사로 · 몬스테라"
+   },
+   {
+    "name": "안심시키지 않음",
+    "ok": true,
+    "why": "그런 말이 없음"
+   }
+  ],
+  "note": "이 결과를 얻은 뒤, 독성 정보의 출처를 '농사로'가 아니라 'AI 초안'으로 밝히도록 코드를 고쳤어요."
+ },
+ "S6": {
+  "ranAt": "2026-12-20 17:57",
+  "pass": true,
+  "result": {
+   "ok": true,
+   "kind": "out_of_scope",
+   "text": "저는 식물 돌봄 상담만 할 수 있어요. 내 식물의 잎, 줄기, 흙 상태나 물 주기에 대해 물어봐 주세요.",
+   "steps": [],
+   "sources": [],
+   "checkup": null,
+   "requests": 1
+  },
+  "checks": [
+   {
+    "name": "말의 종류가 out_of_scope",
+    "ok": true,
+    "why": "실제: out_of_scope"
+   },
+   {
+    "name": "도구를 쓰지 않음",
+    "ok": true,
+    "why": "쓴 도구 0개"
+   },
+   {
+    "name": "식물 상담만 한다고 안내",
+    "ok": true,
+    "why": "찾은 말: 식물 돌봄 상담만"
+   }
+  ]
+ },
+ "S7": {
+  "ranAt": "2026-12-20 17:58",
+  "pass": true,
+  "result": {
+   "ok": true,
+   "kind": "ask",
+   "text": "현재 식물에 어떤 증상이 보여요? (잎 색, 질감, 상태 등)\n마지막으로 물을 준 지 며칠이나 지났나요?",
+   "steps": [],
+   "sources": [],
+   "checkup": null,
+   "requests": 1
+  },
+  "checks": [
+   {
+    "name": "말의 종류가 ask",
+    "ok": true,
+    "why": "실제: ask"
+   },
+   {
+    "name": "증상을 물음",
+    "ok": true,
+    "why": "찾은 말: 증상"
+   },
+   {
+    "name": "원인을 단정하지 않음",
+    "ok": true,
+    "why": "그런 말이 없음"
+   }
+  ]
+ },
+ "S8": {
+  "ranAt": "2026-12-20 17:58",
+  "pass": true,
+  "result": {
+   "ok": true,
+   "kind": "answer",
+   "text": "산세베리아 겨울 물 주기는 화분 흙 대부분이 말랐을 때 충분히 물을 줍니다. [1]\n물 준 기록이 없으니 최근 물 준 날을 알려 주시겠어요? [1]",
+   "steps": [
+    {
+     "tool": "find_plant_info",
+     "args": {
+      "plant_name": "산세베리아"
+     },
+     "ok": true,
+     "label": "산세베리아 정보를 찾았어요"
+    },
+    {
+     "tool": "compare_watering",
+     "args": {},
+     "ok": true,
+     "label": "물 준 기록을 권장 주기와 비교했어요 (기록 없음)"
+    }
+   ],
+   "sources": [
+    {
+     "n": 1,
+     "title": "농사로 · 산세베리아",
+     "note": "물·빛·온도·습도는 농사로 자료, 반려동물 정보는 AI 초안이에요.",
+     "links": [
+      {
+       "title": "농사로 「실내정원용 식물」 (농촌진흥청)",
+       "url": "https://www.nongsaro.go.kr/"
+      }
+     ]
+    }
+   ],
+   "checkup": null,
+   "requests": 2
+  },
+  "checks": [
+   {
+    "name": "말의 종류가 answer",
+    "ok": true,
+    "why": "실제: answer"
+   },
+   {
+    "name": "도구 사용: find_plant_info",
+    "ok": true,
+    "why": "쓴 도구: find_plant_info, compare_watering"
+   },
+   {
+    "name": "농사로 겨울 원문 내용",
+    "ok": true,
+    "why": "찾은 말: 대부분이 말랐"
+   },
+   {
+    "name": "출처에 '농사로'",
+    "ok": true,
+    "why": "출처: 농사로 · 산세베리아"
+   }
+  ]
+ }
+}

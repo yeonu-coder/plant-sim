@@ -5,6 +5,8 @@
 - 돌봄 일정 계산 API
     POST /api/schedule   내 식물·기록 → 오늘 할 일, 식물별 다음 물 줄 날
     POST /api/calendar   내 식물·기록 → 캘린더 파일(.ics)
+- 돌봄 상담 API (AI는 서버에서만 불러요. 키는 브라우저로 보내지 않아요)
+    POST /api/consult    고른 식물·기록·대화 → 상담원의 답, 쓴 도구, 출처, 확인 일정
 - 서버는 기록을 저장하지 않아요. 기록은 브라우저 localStorage에 있어요.
 표준 라이브러리만 써서 따로 설치할 것이 없어요.
 """
@@ -17,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import agent
 import care
 from plant_data import load_plants
 
@@ -100,11 +103,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         route = urlsplit(self.path).path
-        if route not in ("/api/schedule", "/api/calendar"):
+        if route not in ("/api/schedule", "/api/calendar", "/api/consult"):
             return self.not_found()
         data = self.read_json()
         if not isinstance(data, dict):
             return self.send_json(400, {"error": "보낸 내용을 읽을 수 없어요."})
+        if route == "/api/consult":
+            return self.consult(data)
         plants = load_plants()
         if route == "/api/schedule":
             self.send_json(200, {"today": care._today(data).isoformat(),
@@ -114,6 +119,20 @@ class Handler(BaseHTTPRequestHandler):
             ics = care.build_ics(data, plants).encode("utf-8")
             self.send_body(200, ics, "text/calendar; charset=utf-8",
                            {"Content-Disposition": 'attachment; filename="myplanterior-care.ics"'})
+
+
+    def consult(self, data):
+        # 다른 사이트가 사용자 몰래 부르지 못하게 JSON 요청만 받아요 (무료 사용량 보호)
+        if self.headers.get_content_type() != "application/json":
+            return self.send_json(400, {"error": "보낸 내용을 읽을 수 없어요."})
+        try:
+            result = agent.consult(data)
+        except agent.BadInput as error:
+            return self.send_json(400, {"error": str(error)})
+        except Exception as error:  # 무슨 일이 있어도 앱은 멈추지 않게
+            print("상담 오류:", type(error).__name__, file=sys.stderr)
+            result = agent.unavailable("error")
+        self.send_json(200, result)
 
 
 def make_server(port=DEFAULT_PORT, host="127.0.0.1", quiet=True):

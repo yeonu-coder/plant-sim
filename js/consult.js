@@ -1,0 +1,148 @@
+// 프로젝트 2 3단계: 돌봄 상담 화면
+// - 상담원(AI)은 서버(agent.py)에 있어요. 여기서는 대화를 보내고, 받은 답을 보여 주기만 해요.
+// - 대화는 저장하지 않아요. 새로고침하거나 다른 식물을 고르면 처음부터 시작해요.
+// - 상담원이 잡은 "다시 확인할 날"만 localStorage에 저장해서 오늘 할 일에 나오게 해요.
+
+const consult = {
+  myPlantId: null,  // 상담 중인 내 식물
+  messages: [],     // 서버에 보낼 대화 [{ role: "user" | "assistant", text }]
+  waiting: false,   // 답을 기다리는 중
+};
+
+const CONSULT_FAIL = "지금은 상담할 수 없어요. 서버(python3 server.py)가 켜져 있는지 확인하고 다시 시도해 주세요.";
+
+const chatLog = document.getElementById("chat-log");
+const chatInput = document.getElementById("chat-input");
+const consultPlant = document.getElementById("consult-plant");
+
+// 말풍선 한 개 넣기. who: "user" 또는 "bot"
+function addBubble(who, html) {
+  const row = document.createElement("div");
+  row.className = "chat-row is-" + who;
+  row.innerHTML = `
+    ${who === "bot" ? '<span class="chat-face" aria-hidden="true">🌱</span>' : ""}
+    <div class="chat-bubble">${html}</div>`;
+  chatLog.appendChild(row);
+  row.scrollIntoView({ block: "nearest" });
+  return row;
+}
+
+// 글자를 안전하게 바꾸고, 줄바꿈과 근거 번호 [1]만 꾸며요
+function chatText(text) {
+  return esc(text)
+    .replace(/\n/g, "<br>")
+    .replace(/\[(\d+)\]/g, '<sup class="cite">$1</sup>');
+}
+
+function stepsHtml(steps) {
+  if (!steps.length) return "";
+  const items = steps.map((s) => `<li class="${s.ok ? "" : "is-fail"}">${esc(s.label)}</li>`).join("");
+  return `<div class="chat-steps"><p>🔎 이렇게 확인했어요</p><ol>${items}</ol></div>`;
+}
+
+// 출처 태그: 누르면 원문 링크가 펼쳐져요
+function sourcesHtml(sources) {
+  if (!sources.length) return "";
+  const tags = sources.map((s) => {
+    const links = s.links
+      .filter((l) => /^https?:\/\//.test(l.url))
+      .map((l) => `<li><a href="${esc(l.url).replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a></li>`)
+      .join("");
+    return `
+      <details class="source-tag">
+        <summary><b>${Number(s.n)}</b> ${esc(s.title)}</summary>
+        ${s.note ? `<p>${esc(s.note)}</p>` : ""}
+        ${links ? `<ul>${links}</ul>` : ""}
+      </details>`;
+  });
+  return `<div class="chat-sources"><p>📚 출처</p>${tags.join("")}</div>`;
+}
+
+function checkupHtml(checkup, saved) {
+  if (!checkup) return "";
+  return `
+    <div class="chat-checkup">
+      <span aria-hidden="true">📅</span>
+      <span><strong>${formatDate(checkup.date)}에 다시 확인해요</strong>
+      <small>${esc(checkup.reason)} · ${saved ? "오늘 할 일에 추가했어요" : "저장이 안 되는 브라우저라 추가하지 못했어요"}</small></span>
+    </div>`;
+}
+
+function setWaiting(on) {
+  consult.waiting = on;
+  chatInput.disabled = on;
+  consultPlant.disabled = on;
+  document.getElementById("chat-send").disabled = on;
+}
+
+// 고른 식물로 새 상담 시작
+function startConsult(myPlantId) {
+  consult.myPlantId = myPlantId;
+  consult.messages = [];
+  chatLog.innerHTML = "";
+  const mp = getMyPlants().find((m) => m.id === myPlantId);
+  addBubble("bot", `<p>안녕하세요! <strong>${esc(myPlantName(mp))}</strong>에게 무슨 일이 있나요?<br>잎 색, 흙 상태처럼 보이는 대로 적어 주세요.</p>`);
+}
+
+function openConsult() {
+  showScreen("screen-consult");
+  const myPlants = getMyPlants();
+  consultPlant.innerHTML = "";
+  myPlants.forEach((mp) => consultPlant.add(new Option(`${plantById(mp.plantId).emoji} ${myPlantName(mp)}`, mp.id)));
+  const still = myPlants.some((m) => m.id === consult.myPlantId);
+  if (!still) startConsult(myPlants[0].id); // 하던 상담이 있으면 이어서
+  consultPlant.value = consult.myPlantId;
+}
+
+async function sendConsult(text) {
+  setWaiting(true);
+  addBubble("user", `<p>${chatText(text)}</p>`);
+  const waitRow = addBubble("bot", '<p class="chat-wait">자료를 찾아보고 있어요<span>.</span><span>.</span><span>.</span></p>');
+  const messages = [...consult.messages, { role: "user", text }];
+  let answer;
+  try {
+    const res = await fetch("./api/consult", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...careSnapshot(), myPlantId: consult.myPlantId, messages }),
+    });
+    if (!res.ok) throw new Error("consult " + res.status);
+    answer = await res.json();
+  } catch (error) {
+    answer = { ok: false, text: CONSULT_FAIL };
+  }
+  waitRow.remove();
+  setWaiting(false);
+
+  if (!answer.ok) {
+    addBubble("bot", `<p>😢 ${chatText(answer.text)}</p>`);
+    chatInput.value = text; // 다시 보내기 쉽게 쓴 글을 돌려줘요
+    return;
+  }
+  consult.messages = [...messages, { role: "assistant", text: answer.text }];
+  const c = answer.checkup;
+  const saved = c ? addCheckup(consult.myPlantId, c.date, c.reason) : false;
+  const row = addBubble("bot",
+    stepsHtml(answer.steps) + `<p>${chatText(answer.text)}</p>` + sourcesHtml(answer.sources) + checkupHtml(c, saved));
+  row.scrollIntoView({ block: "start" });
+}
+
+document.getElementById("consult-btn").addEventListener("click", openConsult);
+
+consultPlant.addEventListener("change", () => startConsult(consultPlant.value));
+
+document.getElementById("chat-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = chatInput.value.trim();
+  if (!text || consult.waiting) return;
+  chatInput.value = "";
+  sendConsult(text);
+});
+
+// Enter로 보내기, Shift+Enter로 줄바꿈 (한글을 조합하는 중에는 보내지 않아요)
+chatInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    document.getElementById("chat-form").requestSubmit();
+  }
+});

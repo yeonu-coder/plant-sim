@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yeon+Sung&text=%EB%A7%88%EC%9D%B4%ED%94%8C%EB%9E%9C%ED%85%8C%EB%A6%AC%EC%96%B4&display=swap">
-  <link rel="stylesheet" href="./css/style.css?v=20261220-3">
+  <link rel="stylesheet" href="./css/style.css?v=20261220-4">
 </head>
 <body>
   <main class="app">
@@ -55,7 +55,6 @@
 
         <div class="stack">
           <button class="btn btn-main" id="consult-btn">💬 돌봄 상담하기</button>
-          <p class="notice" id="consult-note" hidden>돌봄 상담은 준비 중이에요. 곧 열려요!</p>
           <button class="btn btn-sub" id="ics-btn">📅 캘린더로 내보내기 (30일)</button>
           <p class="notice" id="ics-note" hidden></p>
         </div>
@@ -130,6 +129,27 @@
       <div class="center">
         <button class="reset-btn" id="delete-plant-btn">이 식물 지우기</button>
       </div>
+    </section>
+
+    <!-- 0-3. 돌봄 상담 화면 -->
+    <section id="screen-consult" class="screen">
+      <button class="back-btn" data-go="screen-home" aria-label="돌아가기">←</button>
+      <h2 class="screen-title">💬 돌봄 상담</h2>
+
+      <label class="consult-plant">
+        <span>상담할 식물</span>
+        <select id="consult-plant"></select>
+      </label>
+
+      <p class="privacy-note">🔒 이름·주소·전화번호 같은 개인정보를 적지 마세요. 상담 내용은 무료 AI 제공자에게 전달되고 보관될 수 있어요.</p>
+
+      <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+
+      <form class="chat-form" id="chat-form">
+        <textarea id="chat-input" rows="1" maxlength="500" placeholder="예: 잎 끝이 갈색으로 말라요" aria-label="상담할 내용"></textarea>
+        <button class="btn btn-main" id="chat-send" type="submit">보내기</button>
+      </form>
+      <p class="small-note">AI 상담원의 답은 틀릴 수 있어요. 출처를 함께 확인해 주세요.</p>
     </section>
 
     <!-- 1. 시작 화면 -->
@@ -287,13 +307,14 @@
     </div>
   </dialog>
 
-  <script src="./js/data/plants.js?v=20261220-3"></script>
-  <script src="./js/data/questions.js?v=20261220-3"></script>
-  <script src="./js/data/shops.js?v=20261220-3"></script>
-  <script src="./js/storage.js?v=20261220-3"></script>
-  <script src="./js/recommend.js?v=20261220-3"></script>
-  <script src="./js/plant-image.js?v=20261220-3"></script>
-  <script src="./js/app.js?v=20261220-3"></script>
-  <script src="./js/home.js?v=20261220-3"></script>
+  <script src="./js/data/plants.js?v=20261220-4"></script>
+  <script src="./js/data/questions.js?v=20261220-4"></script>
+  <script src="./js/data/shops.js?v=20261220-4"></script>
+  <script src="./js/storage.js?v=20261220-4"></script>
+  <script src="./js/recommend.js?v=20261220-4"></script>
+  <script src="./js/plant-image.js?v=20261220-4"></script>
+  <script src="./js/app.js?v=20261220-4"></script>
+  <script src="./js/home.js?v=20261220-4"></script>
+  <script src="./js/consult.js?v=20261220-4"></script>
 </body>
 </html>

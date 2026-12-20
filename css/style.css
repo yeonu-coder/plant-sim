@@ -1226,3 +1226,229 @@ button {
 #register-btn {
   margin-bottom: 8px;
 }
+
+/* ===================================================== */
+/* ===== 프로젝트 2: 돌봄 상담 ===== */
+/* ===================================================== */
+#screen-consult .back-btn {
+  margin-bottom: 12px;
+}
+
+.consult-plant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.consult-plant span {
+  flex-shrink: 0;
+}
+
+.consult-plant select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.privacy-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+}
+
+/* ----- 말풍선 ----- */
+.chat-log {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.chat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  scroll-margin: 12px 0 96px; /* 아래 입력 칸에 가리지 않게 */
+}
+
+.chat-row.is-user {
+  justify-content: flex-end;
+}
+
+.chat-face {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--green-light);
+}
+
+.chat-bubble {
+  min-width: 0;
+  max-width: 85%;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top-left-radius: 4px;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.is-user .chat-bubble {
+  background: var(--green-light);
+  border-color: transparent;
+  border-radius: 18px;
+  border-top-right-radius: 4px;
+}
+
+.cite {
+  color: var(--green-dark);
+  font-weight: 700;
+  font-size: 0.7rem;
+  line-height: 1;
+  margin-left: 2px;
+}
+
+.chat-wait span {
+  animation: blink 1.2s infinite;
+}
+
+.chat-wait span:nth-child(2) { animation-delay: 0.2s; }
+.chat-wait span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes blink {
+  0%, 100% { opacity: 0.2; }
+  50%      { opacity: 1; }
+}
+
+/* ----- 이렇게 확인했어요 (상담원이 쓴 도구) ----- */
+.chat-steps {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.chat-steps p,
+.chat-sources > p {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.chat-steps ol {
+  padding-left: 18px;
+}
+
+.chat-steps .is-fail {
+  text-decoration: line-through;
+}
+
+/* ----- 출처 태그 ----- */
+.chat-sources {
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+.source-tag {
+  font-size: 0.8rem;
+  margin-top: 6px;
+  background: var(--green-light);
+  color: var(--green-dark);
+  border-radius: 12px;
+  padding: 0 12px;
+}
+
+.source-tag summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.source-tag ul {
+  padding: 0 0 10px 16px;
+}
+
+.source-tag li {
+  margin-top: 4px;
+}
+
+.source-tag a {
+  color: inherit;
+}
+
+/* ----- 추가된 일정 ----- */
+.chat-checkup {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--green);
+  border-radius: 12px;
+  line-height: 1.4;
+}
+
+.chat-checkup strong,
+.chat-checkup small {
+  display: block;
+}
+
+.chat-checkup small {
+  color: var(--muted);
+}
+
+/* ----- 입력 칸: 화면 아래에 붙어 있어요 ----- */
+.chat-form {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 0;
+  background: var(--bg);
+}
+
+.chat-form textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  max-height: 120px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  resize: none;
+  field-sizing: content;
+}
+
+.chat-form textarea:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.chat-form .btn {
+  flex: none;
+  padding: 0 18px;
+}
