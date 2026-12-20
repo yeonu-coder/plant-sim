@@ -38,7 +38,7 @@ class GuideFilesTest(unittest.TestCase):
 
     def test_status_and_basis(self):
         for g in GUIDES:
-            self.assertIn(g["status"], ("확인 전", "사용자 확인 완료"), g["id"])
+            self.assertIn(g["status"], ("확인 전", "주요 문장 대조 완료 (AI·사용자)"), g["id"])
             self.assertIn(g["basis"], ("공식 자료", "AI 초안"), g["id"])
 
     def test_sections(self):
@@ -101,12 +101,24 @@ class SearchTest(unittest.TestCase):
     def test_other_guides_first(self):
         for question, answer in [
             ("잎 끝이 갈색으로 말라요", "brown-tips"),
+            ("물을 자주 줬는데 잎 끝이 갈색이에요", "brown-tips"),
             ("줄기만 길게 자라고 휘청거려요", "leggy"),
             ("잎에 하얀 반점이 생겼어요", "leaf-spots"),
             ("줄기 아래가 물러요", "mushy-stem-root"),
             ("분갈이 후 잎이 처졌어요", "repotting-stress"),
         ]:
             self.assertEqual(self.ids(question)[:1], [answer], question)
+
+    def test_brown_tips_tells_too_little_from_too_much_water(self):
+        g = guides.search("물을 자주 줬는데 잎 끝이 갈색이에요")["results"][0]["sections"]
+        self.assertIn("물이 너무 많아도", " ".join(g["흔한 원인"]))
+        check = " ".join(g["먼저 확인할 것"])
+        self.assertIn("물 기록", check)
+        self.assertIn("촉촉하고 부드러", check)
+
+    def test_intro_is_returned(self):
+        r = guides.search("줄기만 길게 자라요")["results"][0]
+        self.assertEqual(r["intro"], "허브·다육식물 자료를 바탕으로 한 안내예요.")
 
     def test_synonyms_give_same_result(self):
         for a, b in [("잎이 시들어요", "잎이 처져요"), ("잎이 노래졌어요", "잎이 누렇게 변했어요"),

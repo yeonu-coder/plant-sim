@@ -1,7 +1,7 @@
 ---
 id: yellow-leaves
 title: 잎이 노랗게 변해요
-status: 확인 전
+status: 주요 문장 대조 완료 (AI·사용자)
 basis: 공식 자료
 main: 노래짐
 related: 물부족, 과습, 분갈이

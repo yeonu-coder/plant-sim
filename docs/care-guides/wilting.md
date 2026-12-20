@@ -1,7 +1,7 @@
 ---
 id: wilting
 title: 잎이 처지고 시들어요
-status: 확인 전
+status: 주요 문장 대조 완료 (AI·사용자)
 basis: 공식 자료
 main: 시듦, 처짐
 related: 물부족, 과습, 벌레

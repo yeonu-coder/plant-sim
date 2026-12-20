@@ -192,6 +192,23 @@ class ConsultTest(unittest.TestCase):
                               say("[답변]\n물 부족 가능성이 있어요. [1]"))
         self.assertEqual([s["n"] for s in r["sources"]], [1, 2])
 
+    def test_brown_tips_uses_water_records_to_tell_cause(self):
+        # 같은 증상이라도 물 기록에 따라 도구가 다른 해석을 줘야 함
+        often = [("water", d) for d in ("2026-12-12", "2026-12-14", "2026-12-16", "2026-12-18")]
+        for plant, logs, word in [("monstera", [("water", "2026-11-30")], "물 부족 쪽"), ("pothos", often, "물 과다 쪽"),
+                                  ("pothos", [("water", "2026-12-18")], "기록만으로는"), ("pothos", [], "기록만으로는")]:
+            r = agent.Toolbox(data("잎 끝이 갈색이에요", plant=plant, logs=logs)).compare_watering()
+            self.assertIn(word, r["해석"], (plant, logs))
+
+    def test_symptom_answer_without_water_records_check_is_retried(self):
+        r, model = self.run_agent(data("잎 끝이 갈색이에요", logs=[("water", "2026-11-30")]),
+                                  use(call("search_guides", query="잎 끝이 갈색")),
+                                  say("[답변]\n과습이에요. [1]"),
+                                  use(call("compare_watering", "c2")),
+                                  say("[답변]\n물 준 지 20일 됐어요. 물 부족 가능성이 있어요. [2]"))
+        self.assertIn("compare_watering", model.requests[2]["messages"][-1]["content"])
+        self.assertIn("물 부족", r["text"])
+
     def test_unknown_tool_is_not_run(self):
         r, model = self.run_agent(data("잎이 처져요"), use(call("delete_all_files", path="/")), say("[질문]\n흙은 어떤가요?"))
         self.assertIn("허용되지 않은 도구", model.requests[1]["messages"][-1]["content"])

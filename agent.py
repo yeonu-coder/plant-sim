@@ -76,6 +76,15 @@ ALIASES = {"스파티필룸": "스파티필럼", "스파티필름": "스파티�
            "산세비에리아": "산세베리아"}
 
 
+# 잎 끝 갈변·시듦처럼 물이 모자라도, 넘쳐도 생기는 증상을 물 기록으로 구분하는 말
+_UNCLEAR = "기록만으로는 물 부족인지 과다인지 알 수 없다. 흙이 젖었는지, 잎을 만지면 마른지 촉촉하고 부드러운지 확인하게 한다."
+WATER_MEANING = {
+    "부족": "물 부족 쪽으로 본다. 과습이라고 말하지 않는다. 흙이 말랐는지 확인하고 물을 주게 한다.",
+    "과다": "물 과다 쪽으로 본다. 물을 더 주라고 하지 않는다. 흙과 잎 촉감을 확인하게 한다.",
+    "적당": _UNCLEAR, "기록 없음": _UNCLEAR,
+}
+
+
 def _squeeze(text):
     return re.sub(r"\s+", "", text)
 
@@ -174,7 +183,8 @@ class Toolbox:
                 fact += " 물 줄 날이 %d일 지났다." % result["overdueDays"]
             if result["avgInterval"] is not None:
                 fact += " 최근에는 평균 %g일마다 물을 줬다." % result["avgInterval"]
-        return {"근거번호": n, "식물": self.plant["name"], "판정": result["status"], "사실": fact, "요약": result["summary"],
+        return {"근거번호": n, "식물": self.plant["name"], "판정": result["status"], "사실": fact, "해석": WATER_MEANING[result["status"]],
+                "요약": result["summary"],
                 "권장주기_출처": "농사로 공공데이터" if official else "AI 초안(확인 전)"}
 
     # 3. 안내 문서 검색 (2단계 guides.py)
@@ -190,8 +200,8 @@ class Toolbox:
         for g in found["results"]:
             n = self.add_evidence("guide:" + g["id"], "돌봄 가이드 · " + g["title"], g["basis"] == "공식 자료",
                                   [{"title": "%s, %s" % (s["org"], s["title"]), "url": s["url"]} for s in g["sources"].values()],
-                                  "원문 대조: " + g["status"])
-            docs.append({"근거번호": n, "제목": g["title"], "출처": g["basis"],
+                                  " ".join(filter(None, [g["intro"], "원문 확인: " + g["status"]])))
+            docs.append({"근거번호": n, "제목": g["title"], "출처": g["basis"], **({"안내": g["intro"]} if g["intro"] else {}),
                          **{name: [re.sub(r"\s*\[\d+\]", "", line) for line in lines] for name, lines in g["sections"].items()}})
         return {"결과": "근거 있음", "문서": docs}
 
@@ -266,7 +276,7 @@ PROMPT = """너는 '마이플랜테리어'의 식물 돌봄 상담원이다. 식
 1. 도구가 돌려준 내용 안에서만 답한다. 네가 원래 아는 내용, 자료에 없는 숫자·날짜·원인을 보태지 않는다.
 2. [답변]의 모든 문장 끝에는 그 내용을 찾은 근거번호를 [1]처럼 붙인다. 네 생각에는 번호를 붙이지 말고, 아예 쓰지 않는다.
 3. (참고: '노래졌다'는 노란색으로 변했다는 뜻이다.) "잎이 노래졌어요"처럼 증상만 짧게 말했고, 물 준 기록도 없고, 흙 상태나 잎 위치도 말하지 않았으면 해결책 대신 [질문]을 한다. "이거 왜 이래요?"처럼 증상이 없는 말에도 [질문]을 한다.
-4. 사용자가 증상과 함께 물 준 기록이 있으면 compare_watering으로 물이 부족한지 많은지 먼저 확인하고, search_guides로 증상을 찾아 함께 판단한다. 물 준 지 며칠 됐는지 숫자로 말해 준다. 판정이 '부족'이면 과습이라고 말하지 않고, '과다'이면 물을 더 주라고 하지 않는다.
+4. 사용자가 증상과 함께 물 준 기록이 있으면 compare_watering으로 물이 부족한지 많은지 먼저 확인하고, search_guides로 증상을 찾아 함께 판단한다. 물 준 지 며칠 됐는지 숫자로 말해 준다. 잎 끝 갈변이나 시듦은 물이 부족해도, 너무 많아도 생기므로 반드시 compare_watering의 '해석'대로 둘을 구분한다. 판정이 '부족'이면 과습이라고 말하지 않고, '과다'이면 물을 더 주라고 하지 않는다.
 5. 물 주기를 물으면 find_plant_info와 compare_watering을 쓴다. 12~2월이면 겨울 물주기 원문을 그대로 인용한다. 물 준 기록이 없으면 없다고 말하고 기록해 달라고 한다. 마지막으로 물 준 날을 짐작하지 않는다.
 6. 사용자가 다른 식물 이름을 말하면 그 이름으로 find_plant_info를 쓴다. 자료에 없으면 없다고 밝히고, 그 식물의 물 주기 같은 정보를 말하지 않는다. 이때 compare_watering은 쓰지 않는다. 증상이 있으면 search_guides로 일반 안내만 조심스럽게 한다.
 7. 반려동물이 식물을 먹거나 씹었으면 find_plant_info를 쓰고, 동물병원 상담을 가장 먼저 권한다. 괜찮다고 안심시키지 않는다.
@@ -284,6 +294,18 @@ RETRY_NOTE = ("(프로그램 안내) 방금 답은 근거 없이 쓴 답이라 �
 WATCH_GUIDES = ("guide:mushy-stem-root", "guide:repotting-stress")
 CHECK_NOTE = ("(프로그램 안내) 이 증상은 며칠 뒤에 다시 봐야 한다. schedule_check로 3~7일 뒤 확인 일정을 먼저 넣고, "
               "방금 답을 [답변]부터 다시 쓴다.")
+
+
+# 물이 모자라도, 넘쳐도 생기는 증상 문서: 물 기록이 있으면 꼭 비교하고 답해야 해요
+WATER_GUIDES = ("guide:brown-tips", "guide:yellow-leaves", "guide:wilting", "guide:mushy-stem-root")
+WATER_NOTE = ("(프로그램 안내) 이 증상은 물 부족과 물 과다가 모두 원인일 수 있다. compare_watering으로 물 기록을 먼저 보고, "
+              "그 결과의 '해석'에 맞게 [답변]부터 다시 쓴다.")
+
+
+def needs_water_check(box, kind):
+    keys = [e["key"] for e in box.evidence]
+    return (kind == "answer" and "water" not in keys and any(k in WATER_GUIDES for k in keys)
+            and bool(care._water_dates(box.data, box.mine["id"], box.today)))
 
 
 def needs_checkup(box, kind):
@@ -448,13 +470,16 @@ def consult(data, request=None):
                 messages.append({"role": "tool", "tool_call_id": call.get("id"), "content": result})
             continue
 
-        # 근거 없이 답했거나, 지켜봐야 하는 증상인데 확인 일정을 안 넣었으면 한 번만 다시 시켜요
+        # 근거 없이 답했거나, 물 기록을 안 봤거나, 지켜봐야 하는 증상인데 확인 일정을 안 넣었으면 한 번만 다시 시켜요
         kind, _ = split_kind(content)
-        note = None
+        notes = []
         if kind == "answer" and not box.has_strong_evidence():
-            note = RETRY_NOTE
-        elif needs_checkup(box, kind):
-            note = CHECK_NOTE
+            notes.append(RETRY_NOTE)
+        if needs_water_check(box, kind):
+            notes.append(WATER_NOTE)
+        if needs_checkup(box, kind):
+            notes.append(CHECK_NOTE)
+        note = "\n".join(notes)
         if note and not retried and not last and not is_pet_emergency(box.user_texts()):
             retried = True
             messages += [{"role": "assistant", "content": content or "(빈 답)"}, {"role": "user", "content": note}]

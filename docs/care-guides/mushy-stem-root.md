@@ -1,7 +1,7 @@
 ---
 id: mushy-stem-root
 title: 줄기·뿌리가 물러요
-status: 확인 전
+status: 주요 문장 대조 완료 (AI·사용자)
 basis: 공식 자료
 main: 무름, 과습
 related: 물고임, 시듦

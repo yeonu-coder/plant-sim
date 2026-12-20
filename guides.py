@@ -69,6 +69,9 @@ def parse_guide(path):
     _, head, body = text.split("---\n", 2)
     meta = dict((part.strip() for part in line.split(":", 1)) for line in head.splitlines() if ":" in line)
 
+    top = re.split(r"^## ", body, flags=re.M)[0]
+    intro = " ".join(line.strip() for line in top.splitlines() if line.strip() and not line.startswith("#"))
+
     blocks = {}
     for block in re.split(r"^## ", body, flags=re.M)[1:]:
         name, _, content = block.partition("\n")
@@ -83,8 +86,9 @@ def parse_guide(path):
     return {
         "id": meta["id"],
         "title": meta["title"],
-        "status": meta["status"],     # 확인 전 / 사용자 확인 완료
+        "status": meta["status"],     # 확인 전 / 주요 문장 대조 완료 (AI·사용자)
         "basis": meta["basis"],       # 공식 자료 / AI 초안
+        "intro": intro,               # 제목 아래 안내 문구 (없으면 "")
         "main": _split(meta["main"]),
         "related": _split(meta["related"]),
         "sections": {name: [line[2:] for line in lines if line.startswith("- ")] for name, lines in blocks.items()},
@@ -139,6 +143,7 @@ def search(query, guides=None):
             "score": score,
             "status": g["status"],
             "basis": g["basis"],
+            "intro": g["intro"],
             "sections": g["sections"],
             "sources": g["sources"],
         } for score, g in hits],
