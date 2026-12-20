@@ -30,7 +30,7 @@
 | `scripts/run_scenarios.py`, `docs/agent-check.md` | 3 | 상담 상황 10개 실행·기록(호출 수, 한도 오류 시 멈춤) |
 | `tests/test_*.py` | 1~3 | `python3 -m unittest` (인터넷·키 없이 통과) |
 
-**AI 모델:** OpenRouter 무료 모델(`:free`). 기본값은 도구 호출(tools)을 지원하는 `nvidia/nemotron-3.5-super-vl:free`(2026-12-20 확인)이고, `.env`에 `OPENROUTER_MODEL`이 있으면 그것을 쓴다.
+**AI 모델:** OpenRouter 무료 모델(`:free`). 기본값은 도구 호출(tools)을 지원하는 `nvidia/nemotron-3.5-super-vl:free`(2026-12-20 확인)이고, `.env`에 `:free`로 끝나는 `OPENROUTER_MODEL`이 있으면 그것을 쓴다. `:free`로 끝나지 않으면 돈이 나가지 않게 기본값을 쓴다.
 
 ## 단계와 합격 기준
 

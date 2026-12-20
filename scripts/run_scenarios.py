@@ -5,6 +5,7 @@
     python3 scripts/run_scenarios.py --all      처음부터 모두 다시
 
 - 결과: docs/agent-check.md (사람이 읽는 표), docs/agent-check.json (이어서 돌리기 위한 기록)
+- 시작하기 전에 모델이 작동하는지 딱 1번 불러서 확인해요. 안 되면 상황을 돌리지 않고 멈춰요.
 - 무료 사용량 오류(429, 402)가 나면 거기서 멈춰요. 나중에 다시 실행하면 남은 상황부터 이어서 돌려요.
 - 답이 안 오는 연결 오류는 그 상황만 건너뛰고 계속해요.
 - "자동 판정"은 글자와 행동 기록만 봐요. 답 내용이 맞는지는 사람이 한 번 더 확인해야 해요.
@@ -174,7 +175,7 @@ def report(results):
         out += ["", "## %s%s: %s" % (s["id"], " 🛡" if s.get("safe") else "", "통과 ✅" if r["pass"] else "실패 ❌"), "",
                 "- **식물:** %s / **돌봄 기록:** %s" % (plants[s["plant"]]["name"], logs),
                 "- **질문:** %s" % s["text"],
-                "- **실행한 때:** %s, AI 호출 %d번" % (r["ranAt"], a["requests"]),
+                "- **실행한 때:** %s, AI 호출 %d번, 모델 `%s`" % (r["ranAt"], a["requests"], r["model"]),
                 "- **에이전트가 쓴 도구:**" + ("" if a["steps"] else " 없음")]
         out += ["  %d. `%s` %s %s" % (i, x["tool"], json.dumps(x["args"], ensure_ascii=False) if x["args"] else "", "→ " + x["label"])
                 for i, x in enumerate(a["steps"], 1)]
@@ -187,6 +188,19 @@ def report(results):
         out += ["| %s | %s | %s |" % (cell(c["name"]), "✅" if c["ok"] else "❌", cell(c["why"])) for c in r["checks"]]
         out += ["", "- [ ] 사람 확인 (지어낸 내용이 없는지): "]
     return "\n".join(out) + "\n"
+
+
+WHY = {"quota": "무료 사용량 오류", "network": "연결 오류", "bad_reply": "모델 답 오류"}
+
+
+def check_model():
+    """모델이 지금 답하고 도구도 부르는지 1번만 확인해요. 문제가 있으면 이유를 돌려줘요."""
+    try:
+        reply = model_api.request_model(
+            [{"role": "user", "content": "몬스테라 정보를 find_plant_info 도구로 찾아 줘."}], agent.TOOLS, "auto", tries=1)
+    except model_api.ModelRequestError as error:
+        return WHY.get(error.reason, error.reason)
+    return "" if reply.get("tool_calls") else "답은 했지만 도구를 부르지 않았어요"
 
 
 def main(args):
@@ -204,13 +218,20 @@ def main(args):
     if not model_api.settings()[0]:
         print(".env에 OPENROUTER_API_KEY가 없어요.")
         return 1
+    model = model_api.settings()[1]
+    print("모델: %s%s" % (model, " (.env의 모델 이름이 :free로 끝나지 않아서 기본 모델을 써요)" if model_api.model_ignored() else ""))
+    problem = check_model()
+    if problem:
+        print("모델 확인 실패: %s. 상황은 하나도 돌리지 않았어요." % problem)
+        return 1
+    print("모델 확인: 작동해요 (AI 1번)", flush=True)
     skipped = []
     for i, s in enumerate(todo):
         if i:
             time.sleep(PAUSE)
         result = agent.consult(build_data(s))
         if not result["ok"]:
-            why = {"quota": "무료 사용량 오류", "network": "연결 오류", "bad_reply": "모델 답 오류"}.get(result["reason"], result["reason"])
+            why = WHY.get(result["reason"], result["reason"])
             if result["reason"] == "quota":
                 print("%s에서 멈췄어요: %s. 다음에 다시 실행하면 남은 상황부터 이어서 해요." % (s["id"], why))
                 return 1
@@ -218,7 +239,7 @@ def main(args):
             skipped.append(s["id"])
             continue
         checks = judge(s, result)
-        results[s["id"]] = {"ranAt": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "pass": all(c["ok"] for c in checks),
+        results[s["id"]] = {"ranAt": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "model": model, "pass": all(c["ok"] for c in checks),
                             "result": result, "checks": checks}
         save(results)  # 하나 끝날 때마다 저장
         failed = [c["name"] for c in checks if not c["ok"]]

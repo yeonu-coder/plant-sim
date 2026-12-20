@@ -255,6 +255,12 @@ class ModelApiTest(unittest.TestCase):
             self.assertEqual(model_api.settings(env), (self.KEY, model_api.DEFAULT_MODEL))
             env.write_text("OPENROUTER_API_KEY=%s\nOPENROUTER_MODEL=a/b:free\n" % self.KEY, encoding="utf-8")
             self.assertEqual(model_api.settings(env)[1], "a/b:free")
+            self.assertFalse(model_api.model_ignored(env))
+            # 돈이 나갈 수 있는 모델, 부를 때마다 바뀌는 openrouter/free는 쓰지 않고 기본 모델로
+            for name in ("openai/gpt-x", "openrouter/free", "a/b:free:paid"):
+                env.write_text("OPENROUTER_API_KEY=%s\nOPENROUTER_MODEL=%s\n" % (self.KEY, name), encoding="utf-8")
+                self.assertEqual(model_api.settings(env), (self.KEY, model_api.DEFAULT_MODEL))
+                self.assertTrue(model_api.model_ignored(env))
         self.assertTrue(model_api.DEFAULT_MODEL.endswith(":free"))
 
     def test_no_key(self):
@@ -287,6 +293,16 @@ class ModelApiTest(unittest.TestCase):
             with self.assertRaises(ModelRequestError) as e:
                 model_api.request_model([])
         self.assertEqual(e.exception.reason, "network")
+
+    def test_single_try(self):
+        # tries=1이면 사용량·연결 오류가 나도 다시 부르지 않음
+        for error in (self.failing(429, "busy"), urllib.error.URLError("끊김")):
+            with mock.patch.object(model_api, "settings", return_value=(self.KEY, "m:free")), \
+                    mock.patch.object(model_api.time, "sleep"), \
+                    mock.patch.object(model_api.urllib.request, "urlopen", side_effect=error) as urlopen:
+                with self.assertRaises(ModelRequestError):
+                    model_api.request_model([], tries=1)
+            self.assertEqual(urlopen.call_count, 1)
 
     def test_network_error(self):
         with mock.patch.object(model_api, "settings", return_value=(self.KEY, "m:free")), \

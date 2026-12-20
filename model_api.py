@@ -2,6 +2,8 @@
 
 - API 키는 .env의 OPENROUTER_API_KEY에서만 읽어요. 화면·오류 문구·기록에 키를 넣지 않아요.
 - 모델 이름은 비밀이 아니라서 아래에 기본값을 둬요. .env에 OPENROUTER_MODEL이 있으면 그것을 써요.
+- 돈이 나가지 않게, 이름이 ":free"로 끝나는 무료 모델만 써요. 아니면 기본 모델로 바꿔요.
+  (openrouter/free도 무료지만, 부를 때마다 모델이 바뀌어 결과를 비교할 수 없어서 쓰지 않아요)
 """
 
 import json
@@ -45,16 +47,24 @@ def read_env(path):
     return values
 
 
+def _setting(name, env_file):
+    """컴퓨터 환경 변수가 있으면 .env보다 먼저 써요."""
+    return (os.environ.get(name) or read_env(env_file).get(name) or "").strip()
+
+
 def settings(env_file=ENV_FILE):
-    """(API 키, 모델 이름). 컴퓨터 환경 변수가 있으면 .env보다 먼저 써요."""
-    env = read_env(env_file)
-
-    def get(name):
-        return (os.environ.get(name) or env.get(name) or "").strip()
-    return get("OPENROUTER_API_KEY"), get("OPENROUTER_MODEL") or DEFAULT_MODEL
+    """(API 키, 모델 이름). 모델은 늘 ":free"로 끝나는 무료 모델이에요."""
+    model = _setting("OPENROUTER_MODEL", env_file)
+    return _setting("OPENROUTER_API_KEY", env_file), model if model.endswith(":free") else DEFAULT_MODEL
 
 
-def request_model(messages, tools=None, tool_choice=None):
+def model_ignored(env_file=ENV_FILE):
+    """.env에 적힌 모델이 ":free"로 끝나지 않아서 기본 모델로 바꿨는지"""
+    model = _setting("OPENROUTER_MODEL", env_file)
+    return bool(model) and not model.endswith(":free")
+
+
+def request_model(messages, tools=None, tool_choice=None, tries=TRIES):
     """대화와 도구 설명을 모델에 보내고, 모델의 답(딕셔너리)을 돌려줘요.
 
     답에는 "content"(사용자에게 할 말) 또는 "tool_calls"(실행해 달라는 도구)가 들어 있어요.
@@ -71,7 +81,7 @@ def request_model(messages, tools=None, tool_choice=None):
     payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
 
     failures = 0
-    for attempt in range(TRIES):
+    for attempt in range(tries):
         request = urllib.request.Request(ENDPOINT, data=payload, method="POST", headers={
             "Content-Type": "application/json", "Authorization": "Bearer " + key})
         try:
@@ -85,7 +95,7 @@ def request_model(messages, tools=None, tool_choice=None):
             status, detail, retry_after = e.code, _error_body(e), e.headers.get("Retry-After") if e.headers else None
         except (urllib.error.URLError, OSError) as e:
             failures += 1
-            if failures < NETWORK_TRIES:
+            if failures < min(NETWORK_TRIES, tries):
                 continue
             raise ModelRequestError("network", "OpenRouter에 연결하지 못했어요 (%s)" % type(e).__name__) from None
         except (ValueError, KeyError, IndexError, TypeError, AttributeError):
@@ -97,7 +107,7 @@ def request_model(messages, tools=None, tool_choice=None):
         if status != 429:
             raise ModelRequestError("bad_reply", "HTTP %s: %s" % (status, detail))
         # 429 = 요청이 너무 많음. 하루 한도를 다 썼으면 다시 해도 소용없으니 바로 멈춰요.
-        if "per-day" in detail or attempt == TRIES - 1:
+        if "per-day" in detail or attempt == tries - 1:
             raise ModelRequestError("quota", "HTTP 429: " + detail)
         time.sleep(_wait(retry_after, 2 ** (attempt + 1)))
 
