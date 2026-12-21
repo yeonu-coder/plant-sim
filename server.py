@@ -15,6 +15,7 @@ import json
 import mimetypes
 import os
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -125,6 +126,7 @@ class Handler(BaseHTTPRequestHandler):
         # 다른 사이트가 사용자 몰래 부르지 못하게 JSON 요청만 받아요 (무료 사용량 보호)
         if self.headers.get_content_type() != "application/json":
             return self.send_json(400, {"error": "보낸 내용을 읽을 수 없어요."})
+        started = time.monotonic()
         try:
             result = agent.consult(data)
         except agent.BadInput as error:
@@ -132,6 +134,9 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as error:  # 무슨 일이 있어도 앱은 멈추지 않게
             print("상담 오류:", type(error).__name__, file=sys.stderr)
             result = agent.unavailable("error")
+        # 시연·문제 찾기용 기록: 성공/실패 이유, AI 호출 수, 걸린 시간 (키나 대화 내용은 적지 않아요)
+        print("상담: %s, AI %d번, %.1f초" % ("성공" if result["ok"] else "실패(" + result["reason"] + ")",
+                                         result.get("requests", 0), time.monotonic() - started), file=sys.stderr, flush=True)
         self.send_json(200, result)
 
 

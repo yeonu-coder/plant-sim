@@ -15,13 +15,17 @@ from pathlib import Path
 
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 
-# 도구 호출(tools)을 지원하는 무료 모델. 2026-12-20에 실제로 도구를 부르는 것을 확인했어요.
-DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
+# 도구 호출(tools)을 지원하는 무료 모델. 2026-12-21에 실제로 도구를 부르는 것을 확인했어요(답까지 약 2초).
+# 12-21에 전에 쓰던 nemotron-3.5-super-vl은 최근 30분 정상 응답이 60%뿐이고 답이 1분 넘게 걸려서 바꿨어요.
+DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning:free"
+# 첫 모델이 고장·혼잡이면 OpenRouter가 이 순서대로 다른 무료 모델로 바로 넘어가요. 모두 도구 호출을 지원해요.
+FALLBACK_MODELS = ["nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free"]
 
 ENV_FILE = Path(__file__).resolve().parent / ".env"
 TIMEOUT = 25    # 한 번 부를 때 기다리는 시간(초). 보통 1~7초에 답이 와요
 NETWORK_TRIES = 2   # 답이 안 올 때 최대 시도 횟수
 TRIES = 3       # 사용량 오류(429)일 때 최대 시도 횟수
+SERVER_TRIES = 2    # 모델 서버 오류(5xx)일 때 최대 시도 횟수 (1번 자동 재시도)
 MAX_WAIT = 8    # 다시 시도하기 전에 기다리는 최대 시간(초)
 
 
@@ -73,14 +77,15 @@ def request_model(messages, tools=None, tool_choice=None, tries=TRIES):
     if not key:
         raise ModelRequestError("no_key", ".env에 OPENROUTER_API_KEY가 없어요")
     # reasoning: 모델이 혼자 생각하는 양을 줄여요. 줄이지 않으면 답이 1분 넘게 걸릴 때가 있었어요.
-    body = {"model": model, "messages": messages, "reasoning": {"effort": "low"}}
+    models = [model] + [m for m in FALLBACK_MODELS if m != model]
+    body = {"model": model, "models": models, "messages": messages, "reasoning": {"effort": "low"}}
     if tools:
         body["tools"] = tools
         if tool_choice:
             body["tool_choice"] = tool_choice
     payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
 
-    failures = 0
+    failures = server_failures = 0
     for attempt in range(tries):
         request = urllib.request.Request(ENDPOINT, data=payload, method="POST", headers={
             "Content-Type": "application/json", "Authorization": "Bearer " + key})
@@ -104,6 +109,11 @@ def request_model(messages, tools=None, tool_choice=None, tries=TRIES):
         detail = detail.replace(key, "***")
         if status == 402:
             raise ModelRequestError("quota", "HTTP 402: " + detail)
+        if isinstance(status, int) and 500 <= status < 600:
+            server_failures += 1
+            if server_failures < min(SERVER_TRIES, tries):
+                time.sleep(1)
+                continue
         if status != 429:
             raise ModelRequestError("bad_reply", "HTTP %s: %s" % (status, detail))
         # 429 = 요청이 너무 많음. 하루 한도를 다 썼으면 다시 해도 소용없으니 바로 멈춰요.

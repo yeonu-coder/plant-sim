@@ -329,6 +329,43 @@ class ModelApiTest(unittest.TestCase):
         self.assertEqual(urlopen.call_count, 2)  # 한 번 더 해 보고 멈춤
         self.assertEqual(e.exception.reason, "network")
 
+    def ok_response(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read1.side_effect = [json.dumps({"choices": [{"message": {"content": "답"}}]}).encode(), b""]
+        return response
+
+    def test_fallback_models_are_sent(self):
+        # 기본 모델이 고장 나면 OpenRouter가 다음 무료 모델로 바로 넘어가요
+        with mock.patch.object(model_api, "settings", return_value=(self.KEY, "m:free")), \
+                mock.patch.object(model_api.urllib.request, "urlopen", return_value=self.ok_response()) as urlopen:
+            model_api.request_model([])
+        body = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        self.assertEqual(body["models"][0], "m:free")
+        self.assertGreater(len(body["models"]), 1)
+        self.assertEqual(len(body["models"]), len(set(body["models"])))
+        self.assertTrue(all(m.endswith(":free") for m in body["models"]))
+
+    def test_server_error_is_retried_once(self):
+        with mock.patch.object(model_api, "settings", return_value=(self.KEY, "m:free")), \
+                mock.patch.object(model_api.time, "sleep"), \
+                mock.patch.object(model_api.urllib.request, "urlopen",
+                                  side_effect=[self.failing(502, "down"), self.ok_response()]) as urlopen:
+            self.assertEqual(model_api.request_model([])["content"], "답")
+        self.assertEqual(urlopen.call_count, 2)
+        with mock.patch.object(model_api, "settings", return_value=(self.KEY, "m:free")), \
+                mock.patch.object(model_api.time, "sleep"), \
+                mock.patch.object(model_api.urllib.request, "urlopen",
+                                  side_effect=lambda *a, **k: (_ for _ in ()).throw(self.failing(502, "down"))) as urlopen:
+            with self.assertRaises(ModelRequestError) as e:
+                model_api.request_model([])
+        self.assertEqual((urlopen.call_count, e.exception.reason), (2, "bad_reply"))
+
+    def test_failure_message_says_why(self):
+        self.assertIn("무료 사용량", agent.unavailable("quota")["text"])
+        self.assertIn("늦", agent.unavailable("network")["text"])
+        self.assertIn("모델", agent.unavailable("bad_reply")["text"])
+        self.assertIn("지금은 상담할 수 없어요", agent.unavailable("error")["text"])
+
 
 if __name__ == "__main__":
     unittest.main()

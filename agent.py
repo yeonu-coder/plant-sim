@@ -430,8 +430,16 @@ def finish(box, content, steps, requests):
             "checkup": checkup, "requests": requests}
 
 
+WHY_UNAVAILABLE = {
+    "quota": "오늘 무료 사용량을 다 썼어요(또는 1분 동안 너무 많이 불렀어요).",
+    "network": "AI 답이 너무 늦어요.",
+    "bad_reply": "AI 모델이 지금 제대로 답하지 않아요.",
+}
+
+
 def unavailable(reason, steps=(), requests=0):
-    return {"ok": False, "kind": "unavailable", "reason": reason, "text": UNAVAILABLE,
+    text = (WHY_UNAVAILABLE[reason] + " " + UNAVAILABLE) if reason in WHY_UNAVAILABLE else UNAVAILABLE
+    return {"ok": False, "kind": "unavailable", "reason": reason, "text": text,
             "steps": list(steps), "sources": [], "checkup": None, "requests": requests}
 
 
