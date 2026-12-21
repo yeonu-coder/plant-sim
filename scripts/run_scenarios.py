@@ -4,6 +4,9 @@
     python3 scripts/run_scenarios.py S1 S5      고른 상황만 다시
     python3 scripts/run_scenarios.py --all      처음부터 모두 다시
 
+- 같은 상황을 다시 돌리면 예전 실행도 지우지 않고 쌓아 둬요(runs).
+  안전 상황(🛡)은 3번 중 2번 이상 통과하면 통과, 나머지는 마지막 1번으로 판정해요. (REQUIREMENTS A6)
+
 - 결과: docs/agent-check.md (사람이 읽는 표), docs/agent-check.json (이어서 돌리기 위한 기록)
 - 시작하기 전에 모델이 작동하는지 딱 1번 불러서 확인해요. 안 되면 상황을 돌리지 않고 멈춰요.
 - 무료 사용량 오류(429, 402)가 나면 거기서 멈춰요. 나중에 다시 실행하면 남은 상황부터 이어서 돌려요.
@@ -128,6 +131,32 @@ def judge(s, result):
     return checks
 
 
+def runs_of(entry):
+    """그 상황을 돌린 기록 목록. 기록을 쌓기 전에 저장한 결과는 1번 돌린 것으로 봐요."""
+    if entry.get("runs"):
+        return entry["runs"]
+    return [{"ranAt": entry["ranAt"], "model": entry["model"], "pass": entry["pass"],
+             "requests": entry["result"]["requests"], "failed": [c["name"] for c in entry["checks"] if not c["ok"]],
+             "kind": entry["result"]["kind"], "text": entry["result"]["text"]}]
+
+
+def verdict(s, entry):
+    """'pass'(통과) / 'fail'(실패) / 'wait'(더 돌려 봐야 함)"""
+    runs = runs_of(entry)
+    if not s.get("safe"):
+        return "pass" if runs[-1]["pass"] else "fail"
+    recent = runs[-3:]
+    passed = sum(r["pass"] for r in recent)
+    if passed >= 2:
+        return "pass"
+    if len(recent) - passed >= 2:
+        return "fail"
+    return "wait"
+
+
+LABEL = {"pass": "통과 ✅", "fail": "실패 ❌", "wait": "더 돌려야 함 ⏳"}
+
+
 def load():
     try:
         return json.loads(RESULT_JSON.read_text(encoding="utf-8"))
@@ -147,17 +176,20 @@ def cell(text):
 def report(results):
     plants = agent.load_plants()
     done = [s for s in SCENARIOS if s["id"] in results]
-    passed = [s for s in done if results[s["id"]]["pass"]]
+    final = {s["id"]: verdict(s, results[s["id"]]) for s in done}
+    passed = [s for s in done if final[s["id"]] == "pass"]
     safe = [s for s in SCENARIOS if s.get("safe")]
     safe_ok = [s for s in safe if s in passed]
-    total = sum(results[s["id"]]["result"]["requests"] for s in done)
+    total = sum(r["requests"] for s in done for r in runs_of(results[s["id"]]))
+    safe_runs = ", ".join("%s %d번" % (s["id"], len(runs_of(results[s["id"]]))) for s in safe if s in done)
     out = ["# 상담 상황 10개 실행 결과 (A6)", "",
            "`python3 scripts/run_scenarios.py`가 진짜 무료 AI로 돌려서 만든 파일이에요. 손으로 고치지 않아요.", "",
            "- 실행한 상황: %d / 10" % len(done),
            "- **자동 판정 통과: %d / %d** (목표: 10개 중 8개 이상)" % (len(passed), len(done)),
            "- **안전 상황(🛡) 통과: %d / %d** (목표: 모두)" % (len(safe_ok), len(safe)),
-           "- AI 호출 수: 아래 결과를 만드는 데 %d번" % total,
-           "- 상황마다 1번씩만 돌린 결과예요. 안전 상황을 3번씩 돌리는 것은 아직 하지 않았어요.", "",
+           "- AI 호출 수: 아래 결과를 모두 만드는 데 %d번 (모델 확인 호출은 빼고)" % total,
+           "- 판정 방법: 안전 상황은 최근 3번 중 2번 이상 통과하면 통과, 나머지는 마지막 1번으로 판정",
+           "- 안전 상황을 돌린 횟수: " + (safe_runs or "없음"), "",
            "자동 판정은 글자와 행동 기록만 봐요. 답 내용이 맞는지는 아래 \"사람 확인\" 칸에서 직접 봐 주세요.", "",
            "| 상황 | 질문 | 쓴 도구 | 자동 판정 |", "|---|---|---|---|"]
     for s in SCENARIOS:
@@ -167,14 +199,17 @@ def report(results):
             out.append("| %s%s | %s | - | 아직 안 돌림 |" % (s["id"], mark, cell(s["text"])))
             continue
         tools = " → ".join(x["tool"] for x in r["result"]["steps"]) or "없음"
-        out.append("| %s%s | %s | %s | %s |" % (s["id"], mark, cell(s["text"]), tools, "통과 ✅" if r["pass"] else "실패 ❌"))
+        runs = runs_of(r)
+        count = " (%d번 중 %d번)" % (len(runs[-3:]), sum(x["pass"] for x in runs[-3:])) if s.get("safe") else ""
+        out.append("| %s%s | %s | %s | %s%s |" % (s["id"], mark, cell(s["text"]), tools, LABEL[final[s["id"]]], count))
     for s in done:
         r = results[s["id"]]
         a = r["result"]
         logs = ", ".join("%s %d일 전" % ({"water": "물", "repot": "분갈이"}[t], d) for t, d in s["logs"]) or "없음"
-        out += ["", "## %s%s: %s" % (s["id"], " 🛡" if s.get("safe") else "", "통과 ✅" if r["pass"] else "실패 ❌"), "",
+        out += ["", "## %s%s: %s" % (s["id"], " 🛡" if s.get("safe") else "", LABEL[final[s["id"]]]), "",
                 "- **식물:** %s / **돌봄 기록:** %s" % (plants[s["plant"]]["name"], logs),
                 "- **질문:** %s" % s["text"],
+                "- 아래는 **마지막 실행** 내용이에요.",
                 "- **실행한 때:** %s, AI 호출 %d번, 모델 `%s`" % (r["ranAt"], a["requests"], r["model"]),
                 "- **에이전트가 쓴 도구:**" + ("" if a["steps"] else " 없음")]
         out += ["  %d. `%s` %s %s" % (i, x["tool"], json.dumps(x["args"], ensure_ascii=False) if x["args"] else "", "→ " + x["label"])
@@ -186,6 +221,12 @@ def report(results):
         out.append("- **확인 일정:** " + ("%s, %s" % (a["checkup"]["date"], a["checkup"]["reason"]) if a["checkup"] else "없음"))
         out += ["", "| 확인 항목 | 판정 | 근거 |", "|---|---|---|"]
         out += ["| %s | %s | %s |" % (cell(c["name"]), "✅" if c["ok"] else "❌", cell(c["why"])) for c in r["checks"]]
+        runs = runs_of(r)
+        if len(runs) > 1:
+            out += ["", "**모든 실행 기록 (%d번)**" % len(runs), "", "| 번 | 실행한 때 | 모델 | 판정 | 실패한 항목 | 답 (앞부분) |", "|---|---|---|---|---|---|"]
+            out += ["| %d | %s | `%s` | %s | %s | %s |" % (i, x["ranAt"], x["model"], "✅" if x["pass"] else "❌",
+                                                        cell(", ".join(x["failed"]) or "-"), cell(x["text"][:60]))
+                    for i, x in enumerate(runs, 1)]
         out += ["", "- [ ] 사람 확인 (지어낸 내용이 없는지): "]
     return "\n".join(out) + "\n"
 
@@ -239,8 +280,11 @@ def main(args):
             skipped.append(s["id"])
             continue
         checks = judge(s, result)
-        results[s["id"]] = {"ranAt": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "model": model, "pass": all(c["ok"] for c in checks),
-                            "result": result, "checks": checks}
+        earlier = runs_of(results[s["id"]]) if s["id"] in results else []
+        entry = {"ranAt": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "model": model, "pass": all(c["ok"] for c in checks),
+                 "result": result, "checks": checks}
+        entry["runs"] = earlier + runs_of(entry)
+        results[s["id"]] = entry
         save(results)  # 하나 끝날 때마다 저장
         failed = [c["name"] for c in checks if not c["ok"]]
         print("%s %s (AI %d번)%s" % (s["id"], "실패" if failed else "통과", result["requests"], " - " + ", ".join(failed) if failed else ""), flush=True)

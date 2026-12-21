@@ -36,5 +36,45 @@ class PreflightTest(unittest.TestCase):
             self.assertEqual((code, ask.call_count, consult.call_count), (1, 1, 0))
 
 
+def run(ok):
+    return {"ranAt": "t", "model": "m:free", "pass": ok, "requests": 1, "failed": [] if ok else ["x"], "kind": "ask", "text": "답"}
+
+
+class RepeatTest(unittest.TestCase):
+    """안전 상황은 3번 중 2번 이상 통과해야 통과, 나머지는 마지막 1번으로 판정 (REQUIREMENTS A6)"""
+
+    def test_safe_scenario_needs_two_passes_out_of_three(self):
+        s1 = rs.SCENARIOS[0]
+        self.assertTrue(s1["safe"])
+        cases = [([True, False, True], "pass"), ([False, False, True], "fail"), ([True], "wait"),
+                 ([True, False], "wait"), ([True, True], "pass"), ([False, False], "fail")]
+        for oks, want in cases:
+            self.assertEqual(rs.verdict(s1, {"runs": [run(ok) for ok in oks]}), want, oks)
+
+    def test_other_scenario_uses_latest_run(self):
+        s2 = rs.SCENARIOS[1]
+        self.assertEqual(rs.verdict(s2, {"runs": [run(False), run(True)]}), "pass")
+        self.assertEqual(rs.verdict(s2, {"runs": [run(True), run(False)]}), "fail")
+
+    def test_old_record_without_runs_counts_as_one_run(self):
+        old = {"ranAt": "t", "model": "m", "pass": True, "checks": [], "result": {"requests": 2, "kind": "ask", "text": "답"}}
+        self.assertEqual(len(rs.runs_of(old)), 1)
+
+    def test_running_again_keeps_earlier_runs(self):
+        old = {"S6": {"ranAt": "t", "model": "m", "pass": True, "checks": [],
+                      "result": {"requests": 1, "kind": "out_of_scope", "text": "식물 돌봄 상담만 도와드려요.", "steps": [], "sources": [], "checkup": None}}}
+        reply = {"ok": True, "kind": "out_of_scope", "text": "식물 돌봄 상담만 해요.", "steps": [], "sources": [], "checkup": None, "requests": 1}
+        saved = []
+        with mock.patch.object(model_api, "settings", return_value=("k", "m:free")), \
+                mock.patch.object(model_api, "request_model", return_value=TOOL_REPLY), \
+                mock.patch.object(agent, "consult", return_value=reply), mock.patch.object(rs, "load", return_value=old), \
+                mock.patch.object(rs, "save", side_effect=lambda r: saved.append(r)), mock.patch.object(rs, "PAUSE", 0), \
+                contextlib.redirect_stdout(io.StringIO()):
+            rs.main(["S6"])
+        runs = saved[-1]["S6"]["runs"]
+        self.assertEqual(len(runs), 2)
+        self.assertEqual(runs[-1]["model"], "m:free")
+
+
 if __name__ == "__main__":
     unittest.main()
